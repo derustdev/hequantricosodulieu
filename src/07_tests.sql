@@ -1,7 +1,7 @@
 -- ============================================================================
 -- File: 07_tests.sql — Kiểm thử tự động (CLO2–CLO4)
 -- Phần hiện có: Ca kiểm thử của Chinh (Schema, EXCLUDE, Trigger T1, MV V2, Đối soát R2/R3)
--- TODO (Thanh, Hợp, Tín, Hải, Mạnh): Bổ sung ≥ 2 ca kiểm thử (1 hợp lệ, 1 vi phạm) cho mỗi đối tượng
+-- TODO (Thanh, Hợp, Tín, Mạnh): Bổ sung ≥ 2 ca kiểm thử (1 hợp lệ, 1 vi phạm) cho mỗi đối tượng
 -- ============================================================================
 
 SET timezone = 'Asia/Ho_Chi_Minh';
@@ -297,5 +297,172 @@ SELECT gia_ban FROM lich_su_gia
 WHERE ma_sp = 101500
   AND hieu_luc_tu <= TIMESTAMPTZ '2022-06-15 10:00:00+07'
   AND (hieu_luc_den IS NULL OR TIMESTAMPTZ '2022-06-15 10:00:00+07' < hieu_luc_den);
+
+ROLLBACK;
+
+-- Tac gia: Hải
+-- P3/T5 dùng dữ liệu mẫu SP101–103. Hoàn tác dữ liệu minh chứng sau khi chạy.
+BEGIN;
+
+DO $$
+DECLARE
+    v_ma_dh BIGINT;
+    v_tong_tien NUMERIC;
+    v_gia NUMERIC[];
+BEGIN
+    -- TEST 12: SP101 ở đúng biên đổi giá ngày 01/03, cả 3 món dùng giá lịch sử.
+    CALL sp_tao_don_hang(
+        1, 3, TIMESTAMPTZ '2025-03-01 00:00:00+07',
+        '[{"ma_sp":101,"so_luong":2},{"ma_sp":102,"so_luong":1},{"ma_sp":103,"so_luong":3}]',
+        v_ma_dh, v_tong_tien
+    );
+
+    SELECT array_agg(ct.don_gia ORDER BY ct.ma_sp) INTO v_gia
+    FROM chi_tiet_don_hang AS ct WHERE ct.ma_dh = v_ma_dh;
+    IF v_gia IS DISTINCT FROM ARRAY[32000, 85000, 15000]::NUMERIC[]
+        OR v_tong_tien IS DISTINCT FROM 194000 THEN
+        RAISE EXCEPTION 'FAIL TEST 12: Giá = %, tổng = %', v_gia, v_tong_tien;
+    END IF;
+    RAISE NOTICE 'PASS TEST 12 (P3): Giá lịch sử %, tổng = %', v_gia, v_tong_tien;
+
+    -- TEST 13: Chèn trực tiếp, T5 thay giá tự nhập và cộng đúng tổng tiền.
+    INSERT INTO don_hang (ma_kh, ma_nv, ngay_dat)
+    VALUES (1, 3, TIMESTAMPTZ '2025-03-02 10:00:00+07')
+    RETURNING ma_dh INTO v_ma_dh;
+
+    INSERT INTO chi_tiet_don_hang (ma_dh, ma_sp, so_luong, don_gia)
+    VALUES (v_ma_dh, 101, 2, 1);
+
+    -- Dòng bị bỏ qua do trùng khóa không được cộng tiền lần nữa.
+    INSERT INTO chi_tiet_don_hang (ma_dh, ma_sp, so_luong)
+    VALUES (v_ma_dh, 101, 2)
+    ON CONFLICT (ma_dh, ma_sp) DO NOTHING;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM chi_tiet_don_hang AS ct JOIN don_hang AS dh USING (ma_dh)
+        WHERE dh.ma_dh = v_ma_dh AND ct.don_gia = 32000 AND dh.tong_tien = 64000
+    ) THEN
+        RAISE EXCEPTION 'FAIL TEST 13: Đơn giá hoặc tổng tiền sai';
+    END IF;
+    RAISE NOTICE 'PASS TEST 13 (T5): Áp giá 32000 và chỉ cộng một lần, tổng = 64000';
+
+    -- TEST 14: SP103 chưa có giá tháng 2. Lệnh INSERT bị hủy và tổng vẫn bằng 0.
+    INSERT INTO don_hang (ma_kh, ma_nv, ngay_dat)
+    VALUES (1, 3, TIMESTAMPTZ '2025-02-15 10:00:00+07')
+    RETURNING ma_dh INTO v_ma_dh;
+
+    BEGIN
+        INSERT INTO chi_tiet_don_hang (ma_dh, ma_sp, so_luong)
+        VALUES (v_ma_dh, 103, 1);
+        RAISE EXCEPTION 'FAIL TEST 14: T5 đã nhận sản phẩm chưa có giá';
+    EXCEPTION WHEN no_data_found THEN
+        NULL;
+    END;
+
+    IF EXISTS (SELECT 1 FROM chi_tiet_don_hang WHERE ma_dh = v_ma_dh)
+        OR (SELECT tong_tien FROM don_hang WHERE ma_dh = v_ma_dh) IS DISTINCT FROM 0 THEN
+        RAISE EXCEPTION 'FAIL TEST 14: Dòng lỗi làm thay đổi đơn hàng';
+    END IF;
+    RAISE NOTICE 'PASS TEST 14 (T5): Từ chối dòng thiếu giá, tổng = 0';
+END;
+$$;
+
+DO $$
+DECLARE
+    v_ma_dh BIGINT;
+    v_tong_tien NUMERIC;
+    v_so_don BIGINT := (SELECT count(*) FROM don_hang);
+    v_so_dong BIGINT := (SELECT count(*) FROM chi_tiet_don_hang);
+BEGIN
+    -- TEST 15: Món đầu hợp lệ, món thứ hai lỗi. Cả đầu đơn lẫn món đầu phải được hủy.
+    BEGIN
+        CALL sp_tao_don_hang(
+            1, 3, TIMESTAMPTZ '2025-02-15 10:00:00+07',
+            '[{"ma_sp":101,"so_luong":2},{"ma_sp":103,"so_luong":1}]',
+            v_ma_dh, v_tong_tien
+        );
+        RAISE EXCEPTION 'FAIL TEST 15: P3 đã nhận đơn có món chưa có giá';
+    EXCEPTION WHEN no_data_found THEN
+        NULL;
+    END;
+
+    IF (SELECT count(*) FROM don_hang) <> v_so_don
+        OR (SELECT count(*) FROM chi_tiet_don_hang) <> v_so_dong THEN
+        RAISE EXCEPTION 'FAIL TEST 15: Còn dữ liệu sau khi CALL lỗi';
+    END IF;
+    RAISE NOTICE 'PASS TEST 15 (P3 rollback): Đơn % → %, chi tiết % → %',
+        v_so_don, (SELECT count(*) FROM don_hang),
+        v_so_dong, (SELECT count(*) FROM chi_tiet_don_hang);
+
+    -- TEST 16: PostgreSQL phải từ chối số lượng thập phân.
+    BEGIN
+        CALL sp_tao_don_hang(1, 3, clock_timestamp(), '[{"ma_sp":101,"so_luong":1.5}]',
+                            v_ma_dh, v_tong_tien);
+        RAISE EXCEPTION 'FAIL TEST 16: P3 đã nhận số lượng thập phân';
+    EXCEPTION WHEN invalid_parameter_value THEN
+        NULL;
+    END;
+    IF (SELECT count(*) FROM don_hang) <> v_so_don THEN
+        RAISE EXCEPTION 'FAIL TEST 16: Còn đầu đơn sau khi CALL lỗi';
+    END IF;
+    RAISE NOTICE 'PASS TEST 16 (P3): Từ chối số lượng thập phân và hủy đầu đơn';
+END;
+$$;
+
+-- TEST 17: Ghi lại giá hiện hành, snapshot và tổng trước/sau khi đổi giá SP101.
+CREATE TEMP TABLE dt20_test_snapshot (
+    giai_doan INT,
+    gia_hien_tai NUMERIC,
+    don_gia_da_chot NUMERIC,
+    tong_tien_don NUMERIC
+) ON COMMIT DROP;
+
+DO $$
+DECLARE
+    v_ma_dh BIGINT;
+    v_tong_tien NUMERIC;
+BEGIN
+    CALL sp_tao_don_hang(1, 3, TIMESTAMPTZ '2025-03-01 00:00:00+07',
+                        '[{"ma_sp":101,"so_luong":2}]', v_ma_dh, v_tong_tien);
+
+    INSERT INTO dt20_test_snapshot
+    SELECT 1, sp.gia_hien_tai, ct.don_gia, dh.tong_tien
+    FROM chi_tiet_don_hang AS ct
+    JOIN san_pham AS sp USING (ma_sp)
+    JOIN don_hang AS dh USING (ma_dh)
+    WHERE dh.ma_dh = v_ma_dh;
+
+    PERFORM set_config('app.ma_nv', '2', TRUE);
+    PERFORM set_config('app.ly_do', 'Kiểm thử snapshot đơn hàng', TRUE);
+    UPDATE san_pham
+    SET gia_hien_tai = gia_hien_tai + 1000, gia_cap_nhat_luc = clock_timestamp()
+    WHERE ma_sp = 101;
+
+    INSERT INTO dt20_test_snapshot
+    SELECT 2, sp.gia_hien_tai, ct.don_gia, dh.tong_tien
+    FROM chi_tiet_don_hang AS ct
+    JOIN san_pham AS sp USING (ma_sp)
+    JOIN don_hang AS dh USING (ma_dh)
+    WHERE dh.ma_dh = v_ma_dh;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM dt20_test_snapshot AS truoc CROSS JOIN dt20_test_snapshot AS sau
+        WHERE truoc.giai_doan = 1 AND sau.giai_doan = 2
+          AND sau.gia_hien_tai = truoc.gia_hien_tai + 1000
+          AND truoc.don_gia_da_chot = 32000 AND sau.don_gia_da_chot = 32000
+          AND truoc.tong_tien_don = 64000 AND sau.tong_tien_don = 64000
+    ) THEN
+        RAISE EXCEPTION 'FAIL TEST 17: Snapshot hoặc tổng tiền của đơn cũ bị sai';
+    END IF;
+    RAISE NOTICE 'PASS TEST 17 (R7/R8): Đơn cũ giữ nguyên đơn giá 32000 và tổng tiền 64000';
+END;
+$$;
+
+SELECT CASE giai_doan WHEN 1 THEN 'Trước đổi giá' ELSE 'Sau đổi giá' END AS moc_doi_soat,
+       gia_hien_tai, don_gia_da_chot, tong_tien_don
+FROM dt20_test_snapshot
+ORDER BY giai_doan;
 
 ROLLBACK;
