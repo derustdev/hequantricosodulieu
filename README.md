@@ -5,18 +5,19 @@
 ## Câu hỏi trọng tâm
 > *"Làm thế nào để tra được giá của một sản phẩm tại bất kỳ thời điểm nào trong quá khứ?"*
 
-## Thành viên & Phân công (Nhóm 6 người)
+## Thành viên & Phân công (Nhóm 7 người)
 
 | STT | Thành viên | Vai trò | Đối tượng SQL đứng tên (`-- Tac gia:`) | Nhiệm vụ kỹ thuật | Mục báo cáo | Đóng góp |
 | :-: | :--- | :--- | :--- | :--- | :--- | :-: |
-| 1 | **Chinh** | Nhóm trưởng | `trg_sp_ghi_lich_su_gia`, `mv_bien_dong_gia_thang` | `01_schema.sql`, ERD, `pg_dump`/`pg_restore`, tổng hợp PDF | Mục 1, 3 | 17% |
-| 2 | **Thanh** | Thành viên | `trg_lsg_chan_chong_lan`, `trg_lsg_bao_ve` | Kiểm thử `EXCLUDE USING gist`, demo 2 phiên đồng thời | Mục 4.4, 5.3 | 17% |
-| 3 | **Hợp** | Thành viên | `fn_gia_tai_thoi_diem`, `fn_dong_thoi_gian_gia` | Minh chứng 3 SP × 5 thời điểm, kiểm chứng chéo | Mục 5 (Trọng tâm) | 17% |
-| 4 | **Tín** | Thành viên | `sp_doi_gia`, `trg_sp_kiem_tra_doi_gia`, `fn_phan_tram_thay_doi` | Quy tắc R1–R8, giải thích `IMMUTABLE/STABLE/VOLATILE` | Mục 2, 4.2, 4.3 | 17% |
-| 5 | **Hải** | Thành viên | `sp_tao_don_hang`, `trg_ctdh_ap_gia` | Thủ tục phức tạp (JSONB, rollback), snapshot giá đơn hàng | Mục 4.2 | 16% |
-| 6 | **Mạnh** | Thành viên | `sp_doi_gia_theo_danh_muc`, `fn_doanh_thu_theo_giai_doan_gia` | `02_data.sql`, `03_queries_views.sql`, `07_tests.sql`, Slide & Nhật ký | Mục 4.1, 6, 7 | 16% |
+| 1 | **Chinh** | Nhóm trưởng | `trg_sp_ghi_lich_su_gia`, `mv_bien_dong_gia_thang` | `01_schema.sql`, ERD, `pg_dump`/`pg_restore`, tổng hợp PDF | Mục 1, 3 | 15% |
+| 2 | **Thanh** | Thành viên | `trg_lsg_chan_chong_lan`, `trg_lsg_bao_ve` | Kiểm thử `EXCLUDE USING gist`, demo 2 phiên đồng thời | Mục 4.4, 5.3 | 15% |
+| 3 | **Hợp** | Thành viên | `fn_gia_tai_thoi_diem`, `fn_dong_thoi_gian_gia` | Minh chứng 3 SP × 5 thời điểm, kiểm chứng chéo | Mục 5 (Trọng tâm) | 14% |
+| 4 | **Tín** | Thành viên | `sp_doi_gia`, `trg_sp_kiem_tra_doi_gia`, `fn_phan_tram_thay_doi` | Quy tắc R1–R8, giải thích `IMMUTABLE/STABLE/VOLATILE` | Mục 2, 4.2, 4.3 | 14% |
+| 5 | **Hải** | Thành viên | `sp_tao_don_hang`, `trg_ctdh_ap_gia` | Thủ tục phức tạp (JSONB, rollback), snapshot giá đơn hàng | Mục 4.2 | 14% |
+| 6 | **Mạnh** | Thành viên | `sp_doi_gia_theo_danh_muc`, `v_gia_hien_hanh` | `02_data.sql` (≥200 đơn), `03_queries_views.sql` (≥6 truy vấn) | Mục 4.1, 4.2 (P2) | 14% |
+| 7 | **Phương** | Thành viên | `fn_doanh_thu_theo_giai_doan_gia`, `fn_sp_bien_dong_gia_manh` | Ghép `07_tests.sql`, `src/README.md`, Slide & Nhật ký + `git log` | Mục 4.3, 6, 7 | 14% |
 
-> Chi tiết kế hoạch 4 tuần, checklist nộp bài, ma trận kiểm thử và nhật ký nhóm nằm trong file [docs/DT20_QuanLyNhom_6Nguoi.xlsx](docs/DT20_QuanLyNhom_6Nguoi.xlsx).
+> Chi tiết kế hoạch 42 đầu việc, checklist nộp bài, ma trận kiểm thử và nhật ký nhóm nằm trong file [docs/DT20_QuanLyNhom_7Nguoi.xlsx](docs/DT20_QuanLyNhom_7Nguoi.xlsx).
 
 ## Cấu trúc thư mục
 ```text

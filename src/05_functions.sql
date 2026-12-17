@@ -1,7 +1,8 @@
 -- ============================================================================
 -- File: 05_functions.sql — Hàm do người dùng định nghĩa (CLO3)
--- TODO (Hợp):  F1 - fn_gia_tai_thoi_diem (vô hướng, STABLE) — Yêu cầu trọng tâm (2)
--- TODO (Hợp):  F2 - fn_dong_thoi_gian_gia (RETURNS TABLE, STABLE, dùng LAG)
--- TODO (Tín):  F3 - fn_phan_tram_thay_doi (vô hướng, IMMUTABLE)
--- TODO (Mạnh): F4 - fn_doanh_thu_theo_giai_doan_gia (RETURNS TABLE, STABLE)
+-- TODO (Hợp):    F1 - fn_gia_tai_thoi_diem (vô hướng, STABLE) — Yêu cầu trọng tâm (2)
+-- TODO (Hợp):    F2 - fn_dong_thoi_gian_gia (RETURNS TABLE, STABLE, dùng LAG)
+-- TODO (Tín):    F3 - fn_phan_tram_thay_doi (vô hướng, IMMUTABLE)
+-- TODO (Phương): F4 - fn_doanh_thu_theo_giai_doan_gia (RETURNS TABLE, STABLE)
+-- TODO (Phương): F5 - fn_sp_bien_dong_gia_manh (RETURNS TABLE, STABLE)
 -- ============================================================================
