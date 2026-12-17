@@ -1,7 +1,7 @@
 -- ============================================================================
 -- File: 06_triggers.sql — Hệ thống Trigger (CLO4)
--- Phần đã hoàn thành: T1 (Chinh)
--- Phần chờ thành viên bổ sung: T2 (Tín), T3 & T4 (Thanh), T5 (Hải)
+-- Phần đã hoàn thành: T1 (Chinh), T5 (Hải)
+-- Phần chờ thành viên bổ sung: T2 (Tín), T3 & T4 (Thanh)
 -- ============================================================================
 
 -- ============================================================================
@@ -74,6 +74,59 @@ EXECUTE FUNCTION trgfn_sp_ghi_lich_su_gia();
 -- ============================================================================
 
 -- ============================================================================
--- TODO (Hải): T5 - trg_ctdh_ap_gia (BEFORE INSERT ON chi_tiet_don_hang)
---   Tự động gọi fn_gia_tai_thoi_diem theo ngay_dat của đơn hàng & cập nhật tổng tiền (R7, R8)
+-- T5: Chốt đơn giá theo ngay_dat (R7) và cộng tiền khi dòng đã được chèn (R8).
 -- ============================================================================
+
+-- Tac gia: Hải
+CREATE OR REPLACE FUNCTION trgfn_ctdh_ap_gia()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_ngay_dat TIMESTAMPTZ;
+BEGIN
+    SELECT dh.ngay_dat INTO v_ngay_dat
+    FROM don_hang AS dh
+    WHERE dh.ma_dh = NEW.ma_dh;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Đơn hàng % không tồn tại', NEW.ma_dh USING ERRCODE = '23503';
+    END IF;
+
+    NEW.don_gia := fn_gia_tai_thoi_diem(NEW.ma_sp, v_ngay_dat);
+    IF NEW.don_gia IS NULL THEN
+        RAISE EXCEPTION 'Sản phẩm % chưa có giá tại %', NEW.ma_sp, v_ngay_dat
+            USING ERRCODE = 'P0002';
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+-- Tac gia: Hải
+DROP TRIGGER IF EXISTS trg_ctdh_ap_gia ON chi_tiet_don_hang;
+CREATE TRIGGER trg_ctdh_ap_gia
+BEFORE INSERT ON chi_tiet_don_hang
+FOR EACH ROW
+EXECUTE FUNCTION trgfn_ctdh_ap_gia();
+
+-- Tac gia: Hải
+CREATE OR REPLACE FUNCTION trgfn_ctdh_cong_tien()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    UPDATE don_hang AS dh
+       SET tong_tien = dh.tong_tien + NEW.so_luong * NEW.don_gia
+     WHERE dh.ma_dh = NEW.ma_dh;
+
+    RETURN NULL;
+END;
+$$;
+
+-- Tac gia: Hải
+DROP TRIGGER IF EXISTS trg_ctdh_cong_tien ON chi_tiet_don_hang;
+CREATE TRIGGER trg_ctdh_cong_tien
+AFTER INSERT ON chi_tiet_don_hang
+FOR EACH ROW
+EXECUTE FUNCTION trgfn_ctdh_cong_tien();

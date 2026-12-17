@@ -1,8 +1,88 @@
 -- ============================================================================
 -- File: 05_functions.sql — Hàm do người dùng định nghĩa (CLO3)
--- TODO (Hợp):    F1 - fn_gia_tai_thoi_diem (vô hướng, STABLE) — Yêu cầu trọng tâm (2)
--- TODO (Hợp):    F2 - fn_dong_thoi_gian_gia (RETURNS TABLE, STABLE, dùng LAG)
+-- Phần đã hoàn thành: F1, F2 (Hợp)
 -- TODO (Tín):    F3 - fn_phan_tram_thay_doi (vô hướng, IMMUTABLE)
 -- TODO (Phương): F4 - fn_doanh_thu_theo_giai_doan_gia (RETURNS TABLE, STABLE)
 -- TODO (Phương): F5 - fn_sp_bien_dong_gia_manh (RETURNS TABLE, STABLE)
 -- ============================================================================
+
+-- ============================================================================
+-- F1: Giá của một sản phẩm tại thời điểm t — Yêu cầu trọng tâm (2) của DT20 (R7)
+--     Dùng tstzrange(hieu_luc_tu, hieu_luc_den, '[)') @> t: cùng biểu thức với ràng buộc
+--     ex_lsg_khong_chong_lan nên dùng được chỉ mục GiST của ràng buộc đó.
+--     Khoảng nửa mở [tu, den): tại đúng mốc đổi giá thì lấy giá MỚI.
+--     Trả về đúng 0 hoặc 1 giá: NULL nếu t nằm trước lần ghi giá đầu tiên
+--     (EXCLUDE bảo đảm không có 2 khoảng cùng chứa t).
+--     Báo lỗi nếu sản phẩm không tồn tại hoặc t là NULL.
+--     STABLE: chỉ đọc bảng, không sửa dữ liệu; kết quả cố định trong một câu lệnh
+--     nhưng có thể đổi giữa các câu lệnh khi lich_su_gia thay đổi -> không được IMMUTABLE.
+-- ============================================================================
+
+-- Tac gia: Hợp
+CREATE OR REPLACE FUNCTION fn_gia_tai_thoi_diem(
+    p_ma_sp      INT,
+    p_thoi_diem  TIMESTAMPTZ DEFAULT now()
+)
+RETURNS NUMERIC
+LANGUAGE plpgsql
+STABLE
+AS $$
+DECLARE
+    v_gia NUMERIC(12,0);
+BEGIN
+    IF p_thoi_diem IS NULL THEN
+        RAISE EXCEPTION 'Thời điểm tra cứu không được NULL'
+            USING ERRCODE = 'null_value_not_allowed';
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM san_pham WHERE ma_sp = p_ma_sp) THEN
+        RAISE EXCEPTION 'Sản phẩm % không tồn tại', p_ma_sp
+            USING ERRCODE = 'no_data_found';
+    END IF;
+
+    SELECT l.gia_ban
+      INTO v_gia
+      FROM lich_su_gia l
+     WHERE l.ma_sp = p_ma_sp
+       AND tstzrange(l.hieu_luc_tu, l.hieu_luc_den, '[)') @> p_thoi_diem;
+
+    RETURN v_gia;  -- NULL khi chưa có giá tại p_thoi_diem
+END;
+$$;
+
+-- ============================================================================
+-- F2: Dòng thời gian giá của một sản phẩm (RETURNS TABLE), dùng LAG để so với giá trước
+--     Mỗi dòng là một giai đoạn giá, kèm mức chênh lệch và % thay đổi so với giai đoạn trước.
+--     Sản phẩm không tồn tại -> 0 dòng (theo danh mục kiểm thử của nhóm).
+--     STABLE: chỉ đọc bảng.
+-- ============================================================================
+
+-- Tac gia: Hợp
+CREATE OR REPLACE FUNCTION fn_dong_thoi_gian_gia(p_ma_sp INT)
+RETURNS TABLE (
+    giai_doan     INT,
+    gia_ban       NUMERIC,
+    hieu_luc_tu   TIMESTAMPTZ,
+    hieu_luc_den  TIMESTAMPTZ,
+    gia_truoc     NUMERIC,
+    chenh_lech    NUMERIC,
+    phan_tram     NUMERIC,
+    ly_do         VARCHAR
+)
+LANGUAGE sql
+STABLE
+AS $$
+    SELECT
+        (ROW_NUMBER() OVER w)::INT,
+        l.gia_ban,
+        l.hieu_luc_tu,
+        l.hieu_luc_den,
+        LAG(l.gia_ban) OVER w,
+        l.gia_ban - LAG(l.gia_ban) OVER w,
+        ROUND((l.gia_ban - LAG(l.gia_ban) OVER w) * 100.0 / LAG(l.gia_ban) OVER w, 2),
+        l.ly_do
+    FROM lich_su_gia l
+    WHERE l.ma_sp = p_ma_sp
+    WINDOW w AS (ORDER BY l.hieu_luc_tu)
+    ORDER BY l.hieu_luc_tu;
+$$;

@@ -42,12 +42,7 @@
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\setup_db.ps1
    ```
-2. Chạy tuần tự các script trong `src/` (khi hoàn thiện mã nguồn):
-   ```powershell
-   foreach ($f in Get-ChildItem .\src\0*.sql | Sort-Object Name) {
-       psql -U postgres -h localhost -d dt20_lich_su_gia -v ON_ERROR_STOP=1 -f $f.FullName
-   }
-   ```
+2. Chạy các script theo [thứ tự phụ thuộc](src/README.md).
 3. Sao lưu & phục hồi:
    ```powershell
    pg_dump -U postgres -h localhost -Fc -f .\backup\dt20_lich_su_gia.backup dt20_lich_su_gia

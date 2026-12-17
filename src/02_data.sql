@@ -10,7 +10,7 @@ BEGIN
  OR EXISTS (SELECT FROM nhan_vien) OR EXISTS (SELECT FROM khach_hang)
  THEN RAISE EXCEPTION 'Đã có dữ liệu. Dừng để tránh ghi trùng.'; END IF;
 END $$;
--- TODO (Hợp):  Bổ sung 3 sản phẩm minh chứng cố định (SP101, SP102, SP103) cho bảng 3×5.
+-- Đã có (Hợp): SP101, SP102, SP103 bên dưới là 3 sản phẩm minh chứng cho bảng 3×5 (TEST 6).
 -- ============================================================================
 
 SET timezone = 'Asia/Ho_Chi_Minh';
@@ -134,4 +134,3 @@ SELECT (SELECT count(*) FROM danh_muc) AS danh_muc,
  (SELECT count(*) FROM lich_su_gia) AS lich_su_gia,
  (SELECT count(*) FROM don_hang) AS don_hang,
  (SELECT count(*) FROM chi_tiet_don_hang) AS chi_tiet;
-
