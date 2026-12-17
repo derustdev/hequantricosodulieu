@@ -2,7 +2,7 @@
 -- File: 02_data.sql — Dữ liệu mẫu khởi đầu (tái lập được)
 -- Ghi chú: Chinh tạo dữ liệu tối thiểu để kiểm thử lược đồ, T1 và V2.
 -- TODO (Mạnh): Mở rộng ≥ 20 danh mục, ≥ 40 sản phẩm, ≥ 200 đơn hàng (generate_series + setseed).
--- TODO (Hợp):  Bổ sung 3 sản phẩm minh chứng cố định (SP101, SP102, SP103) cho bảng 3×5.
+-- Đã có (Hợp): SP101, SP102, SP103 bên dưới là 3 sản phẩm minh chứng cho bảng 3×5 (TEST 6).
 -- ============================================================================
 
 SET timezone = 'Asia/Ho_Chi_Minh';

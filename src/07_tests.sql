@@ -95,3 +95,207 @@ BEGIN
     RAISE NOTICE 'PASS TEST 5 (Đối soát R2 & R3): 0 lỗi toàn vẹn dữ liệu.';
 END;
 $$;
+
+
+-- ============================================================================
+-- PHẦN CỦA HỢP: F1 fn_gia_tai_thoi_diem, F2 fn_dong_thoi_gian_gia
+-- và minh chứng trọng tâm: 3 sản phẩm × 5 thời điểm
+-- ============================================================================
+
+-- Bảng kỳ vọng 3 SP × 5 thời điểm (tính tay từ dòng thời gian trong 02_data.sql)
+--   t1 2025-01-15         : SP102, SP103 chưa mở bán -> NULL
+--   t2 2025-03-01 00:00   : đúng mốc đổi giá SP101 và mốc mở bán SP103 -> lấy giá MỚI
+--   t3 2025-04-10 12:00   : đúng mốc đổi giá SP103
+--   t4 2025-07-01         : giữa giai đoạn
+--   t5 2026-01-01         : khoảng đang mở (hieu_luc_den IS NULL)
+DROP TABLE IF EXISTS hop_ky_vong_3x5;
+CREATE TEMP TABLE hop_ky_vong_3x5 (ma_sp INT, moc TEXT, thoi_diem TIMESTAMPTZ, gia_mong_doi NUMERIC);
+INSERT INTO hop_ky_vong_3x5 VALUES
+(101, 't1', '2025-01-15 00:00:00+07', 30000),
+(101, 't2', '2025-03-01 00:00:00+07', 32000),
+(101, 't3', '2025-04-10 12:00:00+07', 32000),
+(101, 't4', '2025-07-01 00:00:00+07', 29000),
+(101, 't5', '2026-01-01 00:00:00+07', 33000),
+(102, 't1', '2025-01-15 00:00:00+07', NULL),
+(102, 't2', '2025-03-01 00:00:00+07', 85000),
+(102, 't3', '2025-04-10 12:00:00+07', 85000),
+(102, 't4', '2025-07-01 00:00:00+07', 90000),
+(102, 't5', '2026-01-01 00:00:00+07', 90000),
+(103, 't1', '2025-01-15 00:00:00+07', NULL),
+(103, 't2', '2025-03-01 00:00:00+07', 15000),
+(103, 't3', '2025-04-10 12:00:00+07', 18000),
+(103, 't4', '2025-07-01 00:00:00+07', 18000),
+(103, 't5', '2026-01-01 00:00:00+07', 18000);
+
+-- ----------------------------------------------------------------------------
+-- TEST 6 (Hợp - F1 hợp lệ, MINH CHỨNG 3 SP × 5 THỜI ĐIỂM)
+-- Kỳ vọng: cột gia_ham khớp gia_mong_doi ở cả 15 ô
+-- ----------------------------------------------------------------------------
+SELECT k.ma_sp, k.moc, k.thoi_diem, k.gia_mong_doi,
+       fn_gia_tai_thoi_diem(k.ma_sp, k.thoi_diem) AS gia_ham,
+       CASE WHEN fn_gia_tai_thoi_diem(k.ma_sp, k.thoi_diem) IS NOT DISTINCT FROM k.gia_mong_doi
+            THEN 'PASS' ELSE 'FAIL' END AS ket_qua
+FROM hop_ky_vong_3x5 k
+ORDER BY k.ma_sp, k.moc;
+
+-- Bảng xoay 3 hàng × 5 cột để đưa vào báo cáo Mục 5
+SELECT k.ma_sp,
+       MAX(fn_gia_tai_thoi_diem(k.ma_sp, k.thoi_diem)) FILTER (WHERE k.moc = 't1') AS t1_2025_01_15,
+       MAX(fn_gia_tai_thoi_diem(k.ma_sp, k.thoi_diem)) FILTER (WHERE k.moc = 't2') AS t2_2025_03_01,
+       MAX(fn_gia_tai_thoi_diem(k.ma_sp, k.thoi_diem)) FILTER (WHERE k.moc = 't3') AS t3_2025_04_10_12h,
+       MAX(fn_gia_tai_thoi_diem(k.ma_sp, k.thoi_diem)) FILTER (WHERE k.moc = 't4') AS t4_2025_07_01,
+       MAX(fn_gia_tai_thoi_diem(k.ma_sp, k.thoi_diem)) FILTER (WHERE k.moc = 't5') AS t5_2026_01_01
+FROM hop_ky_vong_3x5 k
+GROUP BY k.ma_sp
+ORDER BY k.ma_sp;
+
+-- Kiểm chứng chéo bằng EXCEPT (kỳ vọng 0 dòng ở cả 2 phép so):
+--   (a) kết quả hàm EXCEPT bảng kỳ vọng tính tay
+--   (b) kết quả hàm EXCEPT cách tra độc lập bằng so sánh thường tu <= t < den
+DO $$
+DECLARE
+    v_lech_ky_vong INT;
+    v_lech_doc_lap INT;
+BEGIN
+    SELECT COUNT(*) INTO v_lech_ky_vong FROM (
+        SELECT ma_sp, thoi_diem, fn_gia_tai_thoi_diem(ma_sp, thoi_diem) FROM hop_ky_vong_3x5
+        EXCEPT
+        SELECT ma_sp, thoi_diem, gia_mong_doi FROM hop_ky_vong_3x5
+    ) a;
+
+    SELECT COUNT(*) INTO v_lech_doc_lap FROM (
+        SELECT ma_sp, thoi_diem, fn_gia_tai_thoi_diem(ma_sp, thoi_diem) FROM hop_ky_vong_3x5
+        EXCEPT
+        SELECT k.ma_sp, k.thoi_diem,
+               (SELECT l.gia_ban FROM lich_su_gia l
+                 WHERE l.ma_sp = k.ma_sp
+                   AND l.hieu_luc_tu <= k.thoi_diem
+                   AND (l.hieu_luc_den IS NULL OR k.thoi_diem < l.hieu_luc_den))
+        FROM hop_ky_vong_3x5 k
+    ) b;
+
+    IF v_lech_ky_vong > 0 OR v_lech_doc_lap > 0 THEN
+        RAISE EXCEPTION 'FAIL TEST 6: lệch kỳ vọng = % ô, lệch cách tra độc lập = % ô',
+            v_lech_ky_vong, v_lech_doc_lap;
+    END IF;
+    RAISE NOTICE 'PASS TEST 6 (F1 hợp lệ): 15/15 ô khớp, EXCEPT = 0 dòng ở cả 2 phép kiểm chứng chéo';
+END;
+$$;
+
+-- ----------------------------------------------------------------------------
+-- TEST 7 (Hợp - F1 vi phạm): Tra giá SP102 tại t1, trước ngày mở bán 2025-02-01
+-- Kỳ vọng: NULL (không có giá), không báo lỗi
+-- ----------------------------------------------------------------------------
+DO $$
+DECLARE
+    v_gia NUMERIC := fn_gia_tai_thoi_diem(102, TIMESTAMPTZ '2025-01-15 00:00:00+07');
+BEGIN
+    IF v_gia IS NOT NULL THEN
+        RAISE EXCEPTION 'FAIL TEST 7: SP102 chưa mở bán mà vẫn trả giá %', v_gia;
+    END IF;
+    RAISE NOTICE 'PASS TEST 7 (F1 vi phạm - trước ngày mở bán): SP102 tại 2025-01-15 -> NULL';
+END;
+$$;
+
+-- ----------------------------------------------------------------------------
+-- TEST 8 (Hợp - F1 vi phạm): Mã SP không tồn tại và thời điểm NULL
+-- Kỳ vọng: lần lượt báo lỗi no_data_found (P0002) và null_value_not_allowed (22004)
+-- ----------------------------------------------------------------------------
+DO $$
+BEGIN
+    BEGIN
+        PERFORM fn_gia_tai_thoi_diem(999999, TIMESTAMPTZ '2025-07-01 00:00:00+07');
+        RAISE EXCEPTION 'FAIL TEST 8a: Sản phẩm không tồn tại mà không báo lỗi';
+    EXCEPTION WHEN no_data_found THEN
+        RAISE NOTICE 'PASS TEST 8a (F1 vi phạm - SP không tồn tại): %', SQLERRM;
+    END;
+
+    BEGIN
+        PERFORM fn_gia_tai_thoi_diem(101, NULL);
+        RAISE EXCEPTION 'FAIL TEST 8b: Thời điểm NULL mà không báo lỗi';
+    EXCEPTION WHEN null_value_not_allowed THEN
+        RAISE NOTICE 'PASS TEST 8b (F1 vi phạm - thời điểm NULL): %', SQLERRM;
+    END;
+END;
+$$;
+
+-- ----------------------------------------------------------------------------
+-- TEST 9 (Hợp - F2 hợp lệ): Dòng thời gian giá SP101
+-- Kỳ vọng: 4 giai đoạn đầu 30000 -> 32000 -> 29000 -> 33000,
+--          giai đoạn 1 không có giá trước, giai đoạn 2 tăng 2000 (+6.67%)
+-- (Chỉ xét 4 giai đoạn đầu để test không gãy khi test khác đổi giá SP101 ở thời điểm hiện tại)
+-- ----------------------------------------------------------------------------
+SELECT * FROM fn_dong_thoi_gian_gia(101);
+
+DO $$
+DECLARE
+    v_chuoi TEXT;
+    v_gd1   RECORD;
+    v_gd2   RECORD;
+BEGIN
+    SELECT string_agg(gia_ban::TEXT, ' -> ' ORDER BY giai_doan) INTO v_chuoi
+      FROM fn_dong_thoi_gian_gia(101) WHERE giai_doan <= 4;
+    SELECT * INTO v_gd1 FROM fn_dong_thoi_gian_gia(101) WHERE giai_doan = 1;
+    SELECT * INTO v_gd2 FROM fn_dong_thoi_gian_gia(101) WHERE giai_doan = 2;
+
+    IF v_chuoi IS DISTINCT FROM '30000 -> 32000 -> 29000 -> 33000'
+       OR v_gd1.gia_truoc IS NOT NULL
+       OR v_gd2.gia_truoc <> 30000 OR v_gd2.chenh_lech <> 2000 OR v_gd2.phan_tram <> 6.67
+    THEN
+        RAISE EXCEPTION 'FAIL TEST 9: Dòng thời gian SP101 sai: %', v_chuoi;
+    END IF;
+    RAISE NOTICE 'PASS TEST 9 (F2 hợp lệ): SP101 %', v_chuoi;
+END;
+$$;
+
+-- ----------------------------------------------------------------------------
+-- TEST 10 (Hợp - F2 vi phạm): Truyền mã SP không tồn tại
+-- Kỳ vọng: 0 dòng, không báo lỗi
+-- ----------------------------------------------------------------------------
+DO $$
+DECLARE
+    v_so_dong INT;
+BEGIN
+    SELECT COUNT(*) INTO v_so_dong FROM fn_dong_thoi_gian_gia(999999);
+    IF v_so_dong <> 0 THEN
+        RAISE EXCEPTION 'FAIL TEST 10: SP không tồn tại mà trả % dòng', v_so_dong;
+    END IF;
+    RAISE NOTICE 'PASS TEST 10 (F2 vi phạm - SP không tồn tại): 0 dòng';
+END;
+$$;
+
+-- ----------------------------------------------------------------------------
+-- TEST 11 (Hợp - Hiệu năng): EXPLAIN ANALYZE tra giá bằng GiST (@>) và so sánh thường
+-- Sinh tạm 2.000 SP × 50 giai đoạn = 100.000 dòng lịch sử rồi ROLLBACK, không để lại dữ liệu.
+-- Ghi lại: loại scan (Index Scan dùng chỉ mục nào), Execution Time của từng cách.
+-- ----------------------------------------------------------------------------
+BEGIN;
+
+INSERT INTO san_pham (ma_sp, ma_dm, ten_sp, gia_hien_tai, gia_san, gia_cap_nhat_luc)
+SELECT 100000 + i, 1, 'SP đo hiệu năng ' || i, 50000, 10000, TIMESTAMPTZ '2026-01-01 00:00:00+07'
+FROM generate_series(1, 2000) AS i;
+
+INSERT INTO lich_su_gia (ma_sp, gia_ban, hieu_luc_tu, hieu_luc_den, ly_do)
+SELECT 100000 + i,
+       20000 + k * 100,
+       TIMESTAMPTZ '2022-01-01 00:00:00+07' + (k * INTERVAL '7 days'),
+       TIMESTAMPTZ '2022-01-01 00:00:00+07' + ((k + 1) * INTERVAL '7 days'),
+       'Dữ liệu đo hiệu năng'
+FROM generate_series(1, 2000) AS i, generate_series(0, 49) AS k;
+
+ANALYZE lich_su_gia;
+
+-- Cách 1: tstzrange @> t (cách F1 dùng) -> chỉ mục GiST của ràng buộc ex_lsg_khong_chong_lan
+EXPLAIN (ANALYZE, BUFFERS, COSTS OFF)
+SELECT gia_ban FROM lich_su_gia
+WHERE ma_sp = 101500
+  AND tstzrange(hieu_luc_tu, hieu_luc_den, '[)') @> TIMESTAMPTZ '2022-06-15 10:00:00+07';
+
+-- Cách 2: so sánh thường tu <= t < den -> chỉ mục B-tree idx_lsg_sp_tu (ma_sp, hieu_luc_tu DESC)
+EXPLAIN (ANALYZE, BUFFERS, COSTS OFF)
+SELECT gia_ban FROM lich_su_gia
+WHERE ma_sp = 101500
+  AND hieu_luc_tu <= TIMESTAMPTZ '2022-06-15 10:00:00+07'
+  AND (hieu_luc_den IS NULL OR TIMESTAMPTZ '2022-06-15 10:00:00+07' < hieu_luc_den);
+
+ROLLBACK;
