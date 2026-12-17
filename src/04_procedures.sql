@@ -1,0 +1,6 @@
+-- ============================================================================
+-- File: 04_procedures.sql — Thủ tục lưu trữ (CLO2)
+-- TODO (Tín):  P1 - sp_doi_gia (IN, INOUT gia_cu, DEFAULT, RAISE + EXCEPTION)
+-- TODO (Mạnh): P2 - sp_doi_gia_theo_danh_muc (LOOP + EXCEPTION rollback)
+-- TODO (Hải):  P3 - sp_tao_don_hang (thủ tục phức tạp nhận JSONB, giao dịch nguyên tử)
+-- ============================================================================

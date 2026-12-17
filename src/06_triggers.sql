@@ -1,0 +1,79 @@
+-- ============================================================================
+-- File: 06_triggers.sql — Hệ thống Trigger (CLO4)
+-- Phần đã hoàn thành: T1 (Chinh)
+-- Phần chờ thành viên bổ sung: T2 (Tín), T3 & T4 (Thanh), T5 (Hải)
+-- ============================================================================
+
+-- ============================================================================
+-- T1: Tự động ghi lịch sử giá và đóng khoảng hiệu lực cũ khi thêm/đổi giá SP
+--     Đáp ứng yêu cầu trọng tâm (1) của DT20, quy tắc R2 & R3.
+--     Đảm bảo KHÔNG lặp vô hạn: chỉ ghi sang lich_su_gia, không UPDATE san_pham.
+-- ============================================================================
+
+-- Tac gia: Chinh
+CREATE OR REPLACE FUNCTION trgfn_sp_ghi_lich_su_gia()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_ma_nv INT;
+    v_ly_do VARCHAR(200);
+BEGIN
+    -- Đọc thông tin ngữ cảnh từ phiên giao dịch (nếu thủ tục gọi set_config)
+    v_ma_nv := NULLIF(current_setting('app.ma_nv', TRUE), '')::INT;
+    v_ly_do := COALESCE(
+        NULLIF(current_setting('app.ly_do', TRUE), ''),
+        CASE TG_OP
+            WHEN 'INSERT' THEN 'Giá khởi tạo'
+            ELSE 'Cập nhật giá bán'
+        END
+    );
+
+    IF TG_OP = 'UPDATE' THEN
+        -- Nếu giá không thực sự thay đổi -> bỏ qua để tránh sinh dòng lịch sử rác
+        IF NEW.gia_hien_tai IS NOT DISTINCT FROM OLD.gia_hien_tai THEN
+            RETURN NULL;
+        END IF;
+
+        -- Bước 1 (BẮT BUỘC làm trước): Đóng khoảng hiệu lực cũ tại đúng mốc mới [cũ, mốc_mới)
+        UPDATE lich_su_gia
+           SET hieu_luc_den = NEW.gia_cap_nhat_luc
+         WHERE ma_sp = NEW.ma_sp
+           AND hieu_luc_den IS NULL;
+    END IF;
+
+    -- Bước 2: Mở khoảng hiệu lực mới [mốc_mới, NULL)
+    INSERT INTO lich_su_gia (ma_sp, gia_ban, hieu_luc_tu, hieu_luc_den, ma_nv, ly_do)
+    VALUES (NEW.ma_sp, NEW.gia_hien_tai, NEW.gia_cap_nhat_luc, NULL, v_ma_nv, v_ly_do);
+
+    RETURN NULL; -- AFTER trigger bỏ qua giá trị trả về
+END;
+$$;
+
+-- Tac gia: Chinh
+DROP TRIGGER IF EXISTS trg_sp_ghi_lich_su_gia ON san_pham;
+CREATE TRIGGER trg_sp_ghi_lich_su_gia
+AFTER INSERT OR UPDATE OF gia_hien_tai ON san_pham
+FOR EACH ROW
+EXECUTE FUNCTION trgfn_sp_ghi_lich_su_gia();
+
+
+-- ============================================================================
+-- TODO (Tín): T2 - trg_sp_kiem_tra_doi_gia (BEFORE UPDATE ON san_pham)
+--   Dùng OLD/NEW chặn đổi giá hồi tố (R4), dùng clock_timestamp(), kiểm tra giá sàn (R5)
+-- ============================================================================
+
+-- ============================================================================
+-- TODO (Thanh): T3 - trg_lsg_chan_chong_lan (BEFORE INSERT OR UPDATE ON lich_su_gia)
+--   Kiểm tra chồng lấn khoảng hiệu lực với thông báo lỗi rõ ràng (R1 - Yêu cầu 3 DT20)
+-- ============================================================================
+
+-- ============================================================================
+-- TODO (Thanh): T4 - trg_lsg_bao_ve (BEFORE UPDATE OR DELETE ON lich_su_gia)
+--   Chặn xóa hoặc sửa giá các khoảng lịch sử đã có đơn hàng bán theo (R6)
+-- ============================================================================
+
+-- ============================================================================
+-- TODO (Hải): T5 - trg_ctdh_ap_gia (BEFORE INSERT ON chi_tiet_don_hang)
+--   Tự động gọi fn_gia_tai_thoi_diem theo ngay_dat của đơn hàng & cập nhật tổng tiền (R7, R8)
+-- ============================================================================
