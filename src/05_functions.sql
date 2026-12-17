@@ -13,7 +13,10 @@
 --     Khoảng nửa mở [tu, den): tại đúng mốc đổi giá thì lấy giá MỚI.
 --     Trả về đúng 0 hoặc 1 giá: NULL nếu t nằm trước lần ghi giá đầu tiên
 --     (EXCLUDE bảo đảm không có 2 khoảng cùng chứa t).
---     Báo lỗi nếu sản phẩm không tồn tại hoặc t là NULL.
+--     Báo lỗi nếu mã SP hoặc t là NULL, hoặc sản phẩm không tồn tại.
+--     Mặc định t = clock_timestamp() (thời điểm gọi hàm), cùng quy ước với
+--     san_pham.gia_cap_nhat_luc và don_hang.ngay_dat: trong cùng giao dịch vừa đổi giá
+--     thì gọi F1(ma_sp) trả giá MỚI (now() là lúc bắt đầu giao dịch nên sẽ trả giá cũ).
 --     STABLE: chỉ đọc bảng, không sửa dữ liệu; kết quả cố định trong một câu lệnh
 --     nhưng có thể đổi giữa các câu lệnh khi lich_su_gia thay đổi -> không được IMMUTABLE.
 -- ============================================================================
@@ -21,7 +24,7 @@
 -- Tac gia: Hợp
 CREATE OR REPLACE FUNCTION fn_gia_tai_thoi_diem(
     p_ma_sp      INT,
-    p_thoi_diem  TIMESTAMPTZ DEFAULT now()
+    p_thoi_diem  TIMESTAMPTZ DEFAULT clock_timestamp()
 )
 RETURNS NUMERIC
 LANGUAGE plpgsql
@@ -30,8 +33,8 @@ AS $$
 DECLARE
     v_gia NUMERIC(12,0);
 BEGIN
-    IF p_thoi_diem IS NULL THEN
-        RAISE EXCEPTION 'Thời điểm tra cứu không được NULL'
+    IF p_ma_sp IS NULL OR p_thoi_diem IS NULL THEN
+        RAISE EXCEPTION 'Mã sản phẩm và thời điểm tra cứu không được NULL'
             USING ERRCODE = 'null_value_not_allowed';
     END IF;
 

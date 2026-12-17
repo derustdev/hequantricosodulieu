@@ -4,7 +4,8 @@
 -- Chạy trên CSDL dt20_lich_su_gia đã nạp src/01 → 07:
 --   psql -U postgres -h localhost -d dt20_lich_su_gia -f docs/demo_muc5_3x5.sql
 -- Chỉ có truy vấn đọc, không sửa dữ liệu. Bảng kỳ vọng viết bằng VALUES.
--- Không bật ON_ERROR_STOP: bước 5 cố ý gây lỗi để minh họa.
+-- Câu cuối cùng (bước 5) cố ý gây lỗi để minh họa; đặt ở cuối nên dù chạy với -v ON_ERROR_STOP=1
+-- mọi bước trước vẫn chạy hết (psql chỉ thoát mã 3 ở chính câu lỗi đó).
 -- ============================================================================
 
 SET timezone = 'Asia/Ho_Chi_Minh';
@@ -109,10 +110,10 @@ SELECT
 --  lẽ trả NULL mà báo lỗi no_data_found, để phân biệt với trường hợp sản phẩm có
 --  thật nhưng chưa có giá tại thời điểm đó như SP102 tại t1."
 -- ----------------------------------------------------------------------------
+\echo '=== Đối chứng: SP102 tại t1 (có thật, chưa mở bán) -> NULL, không lỗi ==='
+SELECT fn_gia_tai_thoi_diem(102, TIMESTAMPTZ '2025-01-15 00:00:00+07') AS sp102_tai_t1;
+
 \echo '=== Bước 5: Ca vi phạm — SP 999999 không tồn tại (kỳ vọng: ERROR) ==='
 \set VERBOSITY verbose
 SELECT fn_gia_tai_thoi_diem(999999, TIMESTAMPTZ '2025-07-01 00:00:00+07');
 \set VERBOSITY default
-
-\echo '=== Đối chứng: SP102 tại t1 (có thật, chưa mở bán) -> NULL, không lỗi ==='
-SELECT fn_gia_tai_thoi_diem(102, TIMESTAMPTZ '2025-01-15 00:00:00+07') AS sp102_tai_t1;
