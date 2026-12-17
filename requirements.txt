@@ -1,0 +1,13 @@
+# ============================================================================
+# Yêu cầu môi trường & thư viện cho đồ án Đề tài 20 (PostgreSQL 18)
+#
+# Lưu ý: Phần lõi đồ án chạy thuần trên PostgreSQL 18 (SQL & PL/pgSQL) kèm
+# extension có sẵn btree_gist và plpgsql — KHÔNG yêu cầu Python để chạy SQL.
+# File này liệt kê các thư viện Python tùy chọn phục vụ script hỗ trợ quản lý
+# bảng Excel phân công nhóm (docs/DT20_QuanLyNhom_7Nguoi.xlsx).
+#
+# Cài đặt (nếu dùng script hỗ trợ):
+#   pip install -r requirements.txt
+# ============================================================================
+
+openpyxl>=3.1.0
