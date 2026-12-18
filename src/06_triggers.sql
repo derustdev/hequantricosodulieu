@@ -118,6 +118,20 @@ BEGIN
 END;
 $$;
 
+-- Tao Trigger T2
+DROP TRIGGER IF EXISTS trg_sp_kiem_tra_doi_gia
+ON san_pham;
+
+-- Tac gia: Nguyễn Tín
+CREATE TRIGGER trg_sp_kiem_tra_doi_gia
+BEFORE UPDATE ON san_pham
+FOR EACH ROW
+EXECUTE FUNCTION trgfn_sp_kiem_tra_doi_gia();
+
+-- Tam tat T2 de nap du lieu lich su mau
+ALTER TABLE san_pham
+DISABLE TRIGGER trg_sp_kiem_tra_doi_gia;
+
 
 
 -- ============================================================================
