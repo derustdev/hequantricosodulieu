@@ -128,9 +128,7 @@ BEFORE UPDATE ON san_pham
 FOR EACH ROW
 EXECUTE FUNCTION trgfn_sp_kiem_tra_doi_gia();
 
--- Tam tat T2 de nap du lieu lich su mau
-ALTER TABLE san_pham
-DISABLE TRIGGER trg_sp_kiem_tra_doi_gia;
+
 
 
 
