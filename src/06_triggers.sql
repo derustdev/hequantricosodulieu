@@ -59,7 +59,64 @@ EXECUTE FUNCTION trgfn_sp_ghi_lich_su_gia();
 
 
 -- ============================================================================
--- TODO (Tín): T2 - trg_sp_kiem_tra_doi_gia (BEFORE UPDATE ON san_pham)
+-- 
+-- ============================================================================
+-- T2: Kiem tra doi gia san pham (R4, R5)
+-- ============================================================================
+
+-- Tac gia: Nguyễn Tín
+CREATE OR REPLACE FUNCTION trgfn_sp_kiem_tra_doi_gia()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_phan_tram NUMERIC;
+BEGIN
+    -- Khong cho sua moc gia neu gia khong thay doi
+    IF NEW.gia_hien_tai IS NOT DISTINCT FROM OLD.gia_hien_tai THEN
+        IF NEW.gia_cap_nhat_luc IS DISTINCT FROM OLD.gia_cap_nhat_luc THEN
+            RAISE EXCEPTION 'Khong duoc doi moc thoi gian khi gia khong doi';
+        END IF;
+
+        RETURN NEW;
+    END IF;
+
+    -- R5: Gia moi khong duoc thap hon gia san
+    IF NEW.gia_hien_tai < NEW.gia_san THEN
+        RAISE EXCEPTION 'Gia moi (%) thap hon gia san (%)',
+            NEW.gia_hien_tai, NEW.gia_san;
+    END IF;
+
+    -- Su dung Function F3
+    v_phan_tram := fn_phan_tram_thay_doi(
+        OLD.gia_hien_tai,
+        NEW.gia_hien_tai
+    );
+
+    -- R5: Khong duoc thay doi qua 50%
+    IF NEW.gia_hien_tai > OLD.gia_hien_tai * 1.5
+       OR NEW.gia_hien_tai < OLD.gia_hien_tai * 0.5 THEN
+        RAISE EXCEPTION 'Muc thay doi gia vuot qua 50%%: %',
+            v_phan_tram;
+    END IF;
+
+    -- R4: Kiem tra thoi diem doi gia
+    IF NEW.gia_cap_nhat_luc = OLD.gia_cap_nhat_luc THEN
+        NEW.gia_cap_nhat_luc := clock_timestamp();
+    ELSE
+        IF NEW.gia_cap_nhat_luc < statement_timestamp() THEN
+            RAISE EXCEPTION 'Khong duoc doi gia hoi to';
+        END IF;
+    END IF;
+
+    IF NEW.gia_cap_nhat_luc <= OLD.gia_cap_nhat_luc THEN
+        RAISE EXCEPTION 'Moc gia moi phai sau moc gia cu';
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
 --   Dùng OLD/NEW chặn đổi giá hồi tố (R4), dùng clock_timestamp(), kiểm tra giá sàn (R5)
 -- ============================================================================
 
