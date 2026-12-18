@@ -86,3 +86,37 @@ AS $$
     WINDOW w AS (ORDER BY l.hieu_luc_tu)
     ORDER BY l.hieu_luc_tu;
 $$;
+
+
+-- ============================================================================
+-- F3: Ham tinh phan tram thay doi gia
+-- Tac gia: Nguyễn Tín
+-- ============================================================================
+
+CREATE OR REPLACE FUNCTION fn_phan_tram_thay_doi(
+    p_gia_cu NUMERIC,
+    p_gia_moi NUMERIC
+)
+RETURNS NUMERIC
+LANGUAGE plpgsql
+IMMUTABLE
+AS $$
+BEGIN
+    -- Kiem tra gia khong duoc NULL
+    IF p_gia_cu IS NULL OR p_gia_moi IS NULL THEN
+        RAISE EXCEPTION 'Gia cu va gia moi khong duoc NULL';
+    END IF;
+
+    -- Kiem tra gia phai lon hon 0
+    IF p_gia_cu <= 0 OR p_gia_moi <= 0 THEN
+        RAISE EXCEPTION 'Gia cu va gia moi phai lon hon 0';
+    END IF;
+
+    -- Tinh phan tram thay doi
+    RETURN ROUND(
+        (p_gia_moi - p_gia_cu) * 100 / p_gia_cu,
+        2
+    );
+END;
+$$;
+
