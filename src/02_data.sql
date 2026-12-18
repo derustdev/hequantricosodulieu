@@ -72,3 +72,9 @@ SELECT setval(pg_get_serial_sequence('danh_muc',   'ma_dm'), (SELECT COALESCE(MA
 SELECT setval(pg_get_serial_sequence('nhan_vien',  'ma_nv'), (SELECT COALESCE(MAX(ma_nv), 1) FROM nhan_vien));
 SELECT setval(pg_get_serial_sequence('khach_hang', 'ma_kh'), (SELECT COALESCE(MAX(ma_kh), 1) FROM khach_hang));
 SELECT setval(pg_get_serial_sequence('san_pham',   'ma_sp'), (SELECT COALESCE(MAX(ma_sp), 1) FROM san_pham));
+
+-- Bat lai Trigger T2 sau khi nap du lieu mau
+-- Tac gia: Nguyễn Tín
+ALTER TABLE san_pham
+ENABLE TRIGGER trg_sp_kiem_tra_doi_gia;
+
