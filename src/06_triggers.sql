@@ -1,7 +1,8 @@
 -- ============================================================================
 -- File: 06_triggers.sql — Hệ thống Trigger (CLO4)
 -- Phần đã hoàn thành: T1 (Chinh), T5 (Hải)
--- Phần chờ thành viên bổ sung: T2 (Tín), T3 & T4 (Thanh)
+-- Đã viết hàm xử lý T2 (Tín), chờ kích hoạt Trigger
+-- Phần chờ thành viên bổ sung: T3 & T4 (Thanh)
 -- ============================================================================
 
 -- ============================================================================
@@ -117,8 +118,7 @@ BEGIN
 END;
 $$;
 
---   Dùng OLD/NEW chặn đổi giá hồi tố (R4), dùng clock_timestamp(), kiểm tra giá sàn (R5)
--- ============================================================================
+
 
 -- ============================================================================
 -- TODO (Thanh): T3 - trg_lsg_chan_chong_lan (BEFORE INSERT OR UPDATE ON lich_su_gia)
