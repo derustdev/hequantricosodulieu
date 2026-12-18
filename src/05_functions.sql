@@ -1,7 +1,7 @@
 -- ============================================================================
 -- File: 05_functions.sql — Hàm do người dùng định nghĩa (CLO3)
--- Phần đã hoàn thành: F1, F2 (Hợp)
--- TODO (Tín):    F3 - fn_phan_tram_thay_doi (vô hướng, IMMUTABLE)
+-- Phần đã hoàn thành: F1, F2 (Hợp); F3 (Tín)
+-- F3: fn_phan_tram_thay_doi (vô hướng, IMMUTABLE)
 -- TODO (Phương): F4 - fn_doanh_thu_theo_giai_doan_gia (RETURNS TABLE, STABLE)
 -- TODO (Phương): F5 - fn_sp_bien_dong_gia_manh (RETURNS TABLE, STABLE)
 -- ============================================================================
