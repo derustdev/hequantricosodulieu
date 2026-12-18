@@ -1,0 +1,19 @@
+﻿PostgreSQL 18.7 | src/07_tests.sql | Kiểm thử P3/T5
+BEGIN
+psql:src/07_tests.sql:369: NOTICE:  PASS TEST 12 (P3): Giá lịch sử {32000,85000,15000}, tổng = 194000
+psql:src/07_tests.sql:369: NOTICE:  PASS TEST 13 (T5): Áp giá 32000 và chỉ cộng một lần, tổng = 64000
+DO
+psql:src/07_tests.sql:369: NOTICE:  PASS TEST 14 (T5): Từ chối dòng thiếu giá, tổng = 0
+psql:src/07_tests.sql:411: NOTICE:  PASS TEST 15 (P3 rollback): Đơn 3 → 3, chi tiết 4 → 4
+psql:src/07_tests.sql:411: NOTICE:  PASS TEST 16 (P3): Từ chối số lượng thập phân và hủy đầu đơn
+DO
+CREATE TABLE
+DO
+psql:src/07_tests.sql:461: NOTICE:  PASS TEST 17 (R7/R8): Đơn cũ giữ nguyên đơn giá 32000 và tổng tiền 64000
+ moc_doi_soat  | gia_hien_tai | don_gia_da_chot | tong_tien_don
+---------------+--------------+-----------------+---------------
+ Trước đổi giá |        33000 |           32000 |         64000
+ Sau đổi giá   |        34000 |           32000 |         64000
+(2 rows)
+
+ROLLBACK
