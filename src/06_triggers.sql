@@ -1,7 +1,7 @@
 -- ============================================================================
 -- File: 06_triggers.sql — Hệ thống Trigger (CLO4)
--- Phần đã hoàn thành: T1 (Chinh), T5 (Hải)
--- Đã viết hàm xử lý T2 (Tín), chờ kích hoạt Trigger
+-- Phần đã hoàn thành: T1 (Chinh), T2 (Tín), T5 (Hải)
+-- T2: Kiểm tra đổi giá theo quy tắc R4 và R5
 -- Phần chờ thành viên bổ sung: T3 & T4 (Thanh)
 -- ============================================================================
 
