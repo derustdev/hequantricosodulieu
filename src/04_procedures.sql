@@ -1,6 +1,6 @@
 -- ============================================================================
 -- File: 04_procedures.sql — Thủ tục lưu trữ (CLO2)
--- TODO (Tín):  P1 - sp_doi_gia (IN, INOUT gia_cu, DEFAULT, RAISE + EXCEPTION)
+-- Đã hoàn thành (Tín): P1 - sp_doi_gia
 -- TODO (Mạnh): P2 - sp_doi_gia_theo_danh_muc (LOOP + EXCEPTION rollback)
 -- ============================================================================
 
@@ -61,3 +61,100 @@ BEGIN
     WHERE dh.ma_dh = v_ma_dh;
 END;
 $$;
+
+
+-- ============================================================================
+-- P1: Thu tuc doi gia san pham
+-- Tac gia: Nguyễn Tín
+-- ============================================================================
+
+CREATE OR REPLACE PROCEDURE sp_doi_gia(
+    IN p_ma_sp INT,
+    IN p_gia_moi NUMERIC,
+    IN p_ma_nv INT,
+    INOUT p_gia_cu NUMERIC,
+    IN p_ly_do VARCHAR DEFAULT 'Dieu chinh gia'
+)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_gia_san NUMERIC;
+    v_vai_tro VARCHAR(30);
+    v_phan_tram NUMERIC;
+BEGIN
+    -- Lay gia cu va khoa san pham
+    SELECT gia_hien_tai, gia_san
+    INTO p_gia_cu, v_gia_san
+    FROM san_pham
+    WHERE ma_sp = p_ma_sp
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'San pham % khong ton tai', p_ma_sp;
+    END IF;
+
+    -- Kiem tra nhan vien
+    SELECT vai_tro INTO v_vai_tro
+    FROM nhan_vien
+    WHERE ma_nv = p_ma_nv
+      AND trang_thai = TRUE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Nhan vien % khong hop le', p_ma_nv;
+    END IF;
+
+    IF v_vai_tro NOT IN ('quan_tri', 'quan_ly_gia') THEN
+        RAISE EXCEPTION 'Nhan vien % khong co quyen doi gia', p_ma_nv;
+    END IF;
+
+    -- Kiem tra gia moi
+    IF p_gia_moi IS NULL
+       OR p_gia_moi <= 0
+       OR p_gia_moi <> TRUNC(p_gia_moi) THEN
+        RAISE EXCEPTION 'Gia moi phai la so nguyen duong';
+    END IF;
+
+    IF p_gia_moi = p_gia_cu THEN
+        RAISE EXCEPTION 'Gia moi phai khac gia cu';
+    END IF;
+
+    -- R5: Gia moi khong duoc thap hon gia san
+    IF p_gia_moi < v_gia_san THEN
+        RAISE EXCEPTION 'Gia moi (%) thap hon gia san (%)',
+            p_gia_moi, v_gia_san;
+    END IF;
+
+    -- Tinh phan tram thay doi bang Function F3
+    v_phan_tram := fn_phan_tram_thay_doi(
+        p_gia_cu, p_gia_moi
+    );
+
+    -- R5: Khong cho phep thay doi qua 50%
+    IF p_gia_moi > p_gia_cu * 1.5
+       OR p_gia_moi < p_gia_cu * 0.5 THEN
+        RAISE EXCEPTION 'Muc thay doi gia vuot qua 50%%: %',
+            v_phan_tram;
+    END IF;
+
+    IF p_ly_do IS NULL OR BTRIM(p_ly_do) = ''
+       OR LENGTH(p_ly_do) > 200 THEN
+        RAISE EXCEPTION 'Ly do doi gia khong hop le';
+    END IF;
+
+    -- Truyen thong tin cho Trigger T1
+    PERFORM set_config('app.ma_nv', p_ma_nv::TEXT, TRUE);
+    PERFORM set_config('app.ly_do', p_ly_do, TRUE);
+
+    -- Cap nhat gia san pham
+    UPDATE san_pham
+    SET gia_hien_tai = p_gia_moi,
+        gia_cap_nhat_luc = clock_timestamp()
+    WHERE ma_sp = p_ma_sp;
+
+EXCEPTION
+    WHEN OTHERS THEN
+        RAISE NOTICE 'Loi khi doi gia: %', SQLERRM;
+        RAISE;
+END;
+$$;
+

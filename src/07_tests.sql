@@ -540,3 +540,296 @@ BEGIN
     RAISE NOTICE 'PASS TEST 18 (F1 tham số mặc định): trả giá mới 40000 ngay trong giao dịch, đã hoàn tác';
 END;
 $$;
+
+-- ============================================================
+-- TEST 18 (Tín): Kiem thu Function F3
+-- Tac gia: Nguyễn Tín
+-- ============================================================
+
+DO $$
+DECLARE
+    v_ket_qua NUMERIC;
+    v_bao_loi BOOLEAN := FALSE;
+BEGIN
+    -- Test 18.1: Tang gia 20%
+    v_ket_qua := fn_phan_tram_thay_doi(100000, 120000);
+
+    IF v_ket_qua <> 20.00 THEN
+        RAISE EXCEPTION 'FAIL F3: Tang gia sai';
+    END IF;
+
+    RAISE NOTICE 'PASS F3: Tang gia 20%%';
+
+    -- Test 18.2: Giam gia 20%
+    v_ket_qua := fn_phan_tram_thay_doi(100000, 80000);
+
+    IF v_ket_qua <> -20.00 THEN
+        RAISE EXCEPTION 'FAIL F3: Giam gia sai';
+    END IF;
+
+    RAISE NOTICE 'PASS F3: Giam gia 20%%';
+
+    -- Test 18.3: Gia cu bang 0 phai bi tu choi
+    BEGIN
+        PERFORM fn_phan_tram_thay_doi(0, 120000);
+    EXCEPTION
+        WHEN SQLSTATE 'P0001' THEN
+            v_bao_loi := TRUE;
+    END;
+
+    IF NOT v_bao_loi THEN
+        RAISE EXCEPTION 'FAIL F3: Khong chan gia cu bang 0';
+    END IF;
+
+    RAISE NOTICE 'PASS F3: Chan gia cu bang 0';
+END;
+$$;
+
+
+-- ============================================================
+-- TEST 19: Kiem thu Trigger T2 (R4, R5)
+-- Tac gia: Nguyễn Tín
+-- ============================================================
+
+BEGIN;
+
+SELECT set_config('app.ma_nv', '2', TRUE);
+SELECT set_config('app.ly_do', 'Kiem thu Trigger T2', TRUE);
+
+DO $$
+DECLARE
+    v_gia NUMERIC;
+    v_so_lsg INT;
+    v_bi_chan BOOLEAN;
+    v_thong_bao TEXT;
+BEGIN
+    SELECT gia_hien_tai INTO v_gia
+    FROM san_pham WHERE ma_sp = 101;
+
+    SELECT COUNT(*) INTO v_so_lsg
+    FROM lich_su_gia WHERE ma_sp = 101;
+
+    IF v_gia <> 33000 THEN
+        RAISE EXCEPTION
+            'FAIL T2: Gia ban dau phai la 33000, nhan %',
+            v_gia;
+    END IF;
+
+    -- Test 19.1: Doi gia hop le
+    UPDATE san_pham
+    SET gia_hien_tai = 36000,
+        gia_cap_nhat_luc = clock_timestamp()
+    WHERE ma_sp = 101;
+
+    IF (SELECT gia_hien_tai FROM san_pham
+        WHERE ma_sp = 101) <> 36000
+       OR (SELECT COUNT(*) FROM lich_su_gia
+           WHERE ma_sp = 101) <> v_so_lsg + 1 THEN
+        RAISE EXCEPTION
+            'FAIL T2: Doi gia hop le hoac ghi lich su sai';
+    END IF;
+
+    RAISE NOTICE 'PASS T2: Cho phep doi gia hop le';
+
+    -- Test 19.2: Tang gia vuot 50% phai bi chan
+    v_bi_chan := FALSE;
+
+    BEGIN
+        UPDATE san_pham
+        SET gia_hien_tai = 55000,
+            gia_cap_nhat_luc = clock_timestamp()
+        WHERE ma_sp = 101;
+    EXCEPTION
+        WHEN raise_exception THEN
+            GET STACKED DIAGNOSTICS
+                v_thong_bao = MESSAGE_TEXT;
+
+            IF v_thong_bao LIKE
+               'Muc thay doi gia vuot qua 50%' THEN
+                v_bi_chan := TRUE;
+            ELSE
+                RAISE;
+            END IF;
+    END;
+
+    IF NOT v_bi_chan THEN
+        RAISE EXCEPTION
+            'FAIL T2: Khong chan tang gia qua 50%%';
+    END IF;
+
+    RAISE NOTICE 'PASS T2: Chan tang gia qua 50%%';
+
+    -- Test 19.3: Gia duoi gia san phai bi chan
+    v_bi_chan := FALSE;
+
+    BEGIN
+        UPDATE san_pham
+        SET gia_hien_tai = 19000,
+            gia_cap_nhat_luc = clock_timestamp()
+        WHERE ma_sp = 101;
+    EXCEPTION
+        WHEN raise_exception THEN
+            GET STACKED DIAGNOSTICS
+                v_thong_bao = MESSAGE_TEXT;
+
+            IF POSITION('thap hon gia san'
+                        IN v_thong_bao) > 0 THEN
+                v_bi_chan := TRUE;
+            ELSE
+                RAISE;
+            END IF;
+    END;
+
+    IF NOT v_bi_chan THEN
+        RAISE EXCEPTION
+            'FAIL T2: Khong chan gia duoi gia san';
+    END IF;
+
+    RAISE NOTICE 'PASS T2: Chan gia duoi gia san';
+
+    -- Test 19.4: Khong cho doi gia hoi to
+    v_bi_chan := FALSE;
+
+    BEGIN
+        UPDATE san_pham
+        SET gia_hien_tai = 37000,
+            gia_cap_nhat_luc =
+                TIMESTAMPTZ '2025-01-01 00:00:00+07'
+        WHERE ma_sp = 101;
+    EXCEPTION
+        WHEN raise_exception THEN
+            GET STACKED DIAGNOSTICS
+                v_thong_bao = MESSAGE_TEXT;
+
+            IF v_thong_bao =
+               'Khong duoc doi gia hoi to' THEN
+                v_bi_chan := TRUE;
+            ELSE
+                RAISE;
+            END IF;
+    END;
+
+    IF NOT v_bi_chan THEN
+        RAISE EXCEPTION
+            'FAIL T2: Khong chan doi gia hoi to';
+    END IF;
+
+    RAISE NOTICE 'PASS T2: Chan doi gia hoi to';
+
+    -- Cac cap nhat sai khong duoc thay doi gia
+    IF (SELECT gia_hien_tai FROM san_pham
+        WHERE ma_sp = 101) <> 36000 THEN
+        RAISE EXCEPTION
+            'FAIL T2: Gia thay doi sau cac lenh bi chan';
+    END IF;
+
+END;
+$$;
+
+-- Hoan tac toan bo thay doi kiem thu
+ROLLBACK;
+
+
+-- ============================================================
+-- TEST 20: Kiem thu Procedure P1 - sp_doi_gia
+-- Tac gia: Nguyễn Tín
+-- ============================================================
+
+BEGIN;
+
+DO $$
+DECLARE
+    v_gia_cu NUMERIC := NULL;
+    v_lich_su_truoc INT;
+    v_bi_chan BOOLEAN;
+    v_thong_bao TEXT;
+BEGIN
+    SELECT COUNT(*) INTO v_lich_su_truoc
+    FROM lich_su_gia WHERE ma_sp = 101;
+
+    IF (SELECT gia_hien_tai FROM san_pham
+        WHERE ma_sp = 101) <> 33000 THEN
+        RAISE EXCEPTION 'FAIL P1: Gia ban dau khong phai 33000';
+    END IF;
+
+    -- Test 20.1: Doi gia hop le
+    CALL sp_doi_gia(
+        101, 36000::NUMERIC, 2,
+        v_gia_cu, 'Kiem thu P1 hop le'::VARCHAR
+    );
+
+    IF v_gia_cu IS DISTINCT FROM 33000
+       OR (SELECT gia_hien_tai FROM san_pham
+           WHERE ma_sp = 101) <> 36000
+       OR (SELECT COUNT(*) FROM lich_su_gia
+           WHERE ma_sp = 101) <> v_lich_su_truoc + 1 THEN
+        RAISE EXCEPTION 'FAIL P1: Doi gia hop le sai';
+    END IF;
+
+    RAISE NOTICE 'PASS P1: Doi gia hop le, gia cu = %', v_gia_cu;
+
+    -- Test 20.2: Tang gia qua 50% phai bi tu choi
+    v_bi_chan := FALSE;
+
+    BEGIN
+        CALL sp_doi_gia(
+            101, 55000::NUMERIC, 2,
+            v_gia_cu, 'Kiem thu tang qua 50%'::VARCHAR
+        );
+    EXCEPTION
+        WHEN raise_exception THEN
+            GET STACKED DIAGNOSTICS
+                v_thong_bao = MESSAGE_TEXT;
+
+            IF POSITION('vuot qua 50%' IN v_thong_bao) > 0 THEN
+                v_bi_chan := TRUE;
+            ELSE
+                RAISE;
+            END IF;
+    END;
+
+    IF NOT v_bi_chan THEN
+        RAISE EXCEPTION 'FAIL P1: Khong chan tang gia qua 50%%';
+    END IF;
+
+    RAISE NOTICE 'PASS P1: Chan tang gia qua 50%%';
+
+    -- Test 20.3: Nhan vien ban hang khong co quyen doi gia
+    v_bi_chan := FALSE;
+
+    BEGIN
+        CALL sp_doi_gia(
+            101, 37000::NUMERIC, 3,
+            v_gia_cu, 'Kiem thu quyen nhan vien'::VARCHAR
+        );
+    EXCEPTION
+        WHEN raise_exception THEN
+            GET STACKED DIAGNOSTICS
+                v_thong_bao = MESSAGE_TEXT;
+
+            IF POSITION('khong co quyen doi gia'
+                        IN v_thong_bao) > 0 THEN
+                v_bi_chan := TRUE;
+            ELSE
+                RAISE;
+            END IF;
+    END;
+
+    IF NOT v_bi_chan THEN
+        RAISE EXCEPTION 'FAIL P1: Khong chan nhan vien sai quyen';
+    END IF;
+
+    RAISE NOTICE 'PASS P1: Chan nhan vien khong co quyen';
+
+    -- Gia va lich su khong bi thay doi boi 2 lenh sai
+    IF (SELECT gia_hien_tai FROM san_pham
+        WHERE ma_sp = 101) <> 36000
+       OR (SELECT COUNT(*) FROM lich_su_gia
+           WHERE ma_sp = 101) <> v_lich_su_truoc + 1 THEN
+        RAISE EXCEPTION 'FAIL P1: Du lieu thay doi sau lenh sai';
+    END IF;
+END;
+$$;
+
+-- Hoan tac du lieu kiem thu
+ROLLBACK;
