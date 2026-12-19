@@ -108,7 +108,7 @@ $$;
 --   t3 2025-04-10 12:00   : đúng mốc đổi giá SP103
 --   t4 2025-07-01         : giữa giai đoạn
 --   t5 2026-01-01         : khoảng đang mở (hieu_luc_den IS NULL)
-DROP TABLE IF EXISTS hop_ky_vong_3x5;
+DROP TABLE IF EXISTS pg_temp.hop_ky_vong_3x5;  -- pg_temp: không bao giờ đụng bảng thường trùng tên
 CREATE TEMP TABLE hop_ky_vong_3x5 (ma_sp INT, moc TEXT, thoi_diem TIMESTAMPTZ, gia_mong_doi NUMERIC);
 INSERT INTO hop_ky_vong_3x5 VALUES
 (101, 't1', '2025-01-15 00:00:00+07', 30000),
@@ -183,6 +183,22 @@ END;
 $$;
 
 -- ----------------------------------------------------------------------------
+-- TEST 6b (Hợp - F1 sát biên): lùi 1 micro giây trước mốc đổi giá phải ra giá CŨ
+-- Kỳ vọng: SP101 tại t2 - 1µs = 30000; SP103 tại t3 - 1µs = 15000
+-- ----------------------------------------------------------------------------
+DO $$
+DECLARE
+    v_101 NUMERIC := fn_gia_tai_thoi_diem(101, TIMESTAMPTZ '2025-03-01 00:00:00+07' - INTERVAL '1 microsecond');
+    v_103 NUMERIC := fn_gia_tai_thoi_diem(103, TIMESTAMPTZ '2025-04-10 12:00:00+07' - INTERVAL '1 microsecond');
+BEGIN
+    IF v_101 IS DISTINCT FROM 30000 OR v_103 IS DISTINCT FROM 15000 THEN
+        RAISE EXCEPTION 'FAIL TEST 6b: trước mốc 1µs ra SP101=%, SP103=%', v_101, v_103;
+    END IF;
+    RAISE NOTICE 'PASS TEST 6b (F1 sát biên): trước mốc 1µs SP101=30000, SP103=15000';
+END;
+$$;
+
+-- ----------------------------------------------------------------------------
 -- TEST 7 (Hợp - F1 vi phạm): Tra giá SP102 tại t1, trước ngày mở bán 2025-02-01
 -- Kỳ vọng: NULL (không có giá), không báo lỗi
 -- ----------------------------------------------------------------------------
@@ -198,8 +214,8 @@ END;
 $$;
 
 -- ----------------------------------------------------------------------------
--- TEST 8 (Hợp - F1 vi phạm): Mã SP không tồn tại và thời điểm NULL
--- Kỳ vọng: lần lượt báo lỗi no_data_found (P0002) và null_value_not_allowed (22004)
+-- TEST 8 (Hợp - F1 vi phạm): Mã SP không tồn tại, thời điểm NULL, mã SP NULL
+-- Kỳ vọng: lần lượt báo lỗi no_data_found (P0002), null_value_not_allowed (22004) và 22004
 -- ----------------------------------------------------------------------------
 DO $$
 BEGIN
@@ -216,13 +232,21 @@ BEGIN
     EXCEPTION WHEN null_value_not_allowed THEN
         RAISE NOTICE 'PASS TEST 8b (F1 vi phạm - thời điểm NULL): %', SQLERRM;
     END;
+
+    BEGIN
+        PERFORM fn_gia_tai_thoi_diem(NULL, TIMESTAMPTZ '2025-07-01 00:00:00+07');
+        RAISE EXCEPTION 'FAIL TEST 8c: Mã SP NULL mà không báo lỗi';
+    EXCEPTION WHEN null_value_not_allowed THEN
+        RAISE NOTICE 'PASS TEST 8c (F1 vi phạm - mã SP NULL): %', SQLERRM;
+    END;
 END;
 $$;
 
 -- ----------------------------------------------------------------------------
 -- TEST 9 (Hợp - F2 hợp lệ): Dòng thời gian giá SP101
--- Kỳ vọng: 4 giai đoạn đầu 30000 -> 32000 -> 29000 -> 33000,
---          giai đoạn 1 không có giá trước, giai đoạn 2 tăng 2000 (+6.67%)
+-- Kỳ vọng: 4 giai đoạn đầu 30000 -> 32000 -> 29000 -> 33000, giai đoạn 1 không có
+--          giá trước/chênh lệch/%; GĐ2 +2000 (+6.67%), GĐ3 -3000 (-9.38%), GĐ4 +4000 (+13.79%)
+-- So bằng IS DISTINCT FROM để cột NULL do lỗi cũng bị bắt (dùng <> thì NULL lọt qua).
 -- (Chỉ xét 4 giai đoạn đầu để test không gãy khi test khác đổi giá SP101 ở thời điểm hiện tại)
 -- ----------------------------------------------------------------------------
 SELECT * FROM fn_dong_thoi_gian_gia(101);
@@ -230,19 +254,27 @@ SELECT * FROM fn_dong_thoi_gian_gia(101);
 DO $$
 DECLARE
     v_chuoi TEXT;
-    v_gd1   RECORD;
-    v_gd2   RECORD;
+    v_sai   INT;
 BEGIN
     SELECT string_agg(gia_ban::TEXT, ' -> ' ORDER BY giai_doan) INTO v_chuoi
       FROM fn_dong_thoi_gian_gia(101) WHERE giai_doan <= 4;
-    SELECT * INTO v_gd1 FROM fn_dong_thoi_gian_gia(101) WHERE giai_doan = 1;
-    SELECT * INTO v_gd2 FROM fn_dong_thoi_gian_gia(101) WHERE giai_doan = 2;
 
-    IF v_chuoi IS DISTINCT FROM '30000 -> 32000 -> 29000 -> 33000'
-       OR v_gd1.gia_truoc IS NOT NULL
-       OR v_gd2.gia_truoc <> 30000 OR v_gd2.chenh_lech <> 2000 OR v_gd2.phan_tram <> 6.67
-    THEN
-        RAISE EXCEPTION 'FAIL TEST 9: Dòng thời gian SP101 sai: %', v_chuoi;
+    SELECT COUNT(*) INTO v_sai
+    FROM (VALUES
+        (1, 30000::NUMERIC, NULL::NUMERIC, NULL::NUMERIC, NULL::NUMERIC),
+        (2, 32000, 30000,  2000,   6.67),
+        (3, 29000, 32000, -3000,  -9.38),
+        (4, 33000, 29000,  4000,  13.79)
+    ) AS k(giai_doan, gia_ban, gia_truoc, chenh_lech, phan_tram)
+    LEFT JOIN fn_dong_thoi_gian_gia(101) f USING (giai_doan)
+    WHERE f.gia_ban    IS DISTINCT FROM k.gia_ban
+       OR f.gia_truoc  IS DISTINCT FROM k.gia_truoc
+       OR f.chenh_lech IS DISTINCT FROM k.chenh_lech
+       OR f.phan_tram  IS DISTINCT FROM k.phan_tram;
+
+    -- Chuỗi giá bắt thêm trường hợp thừa/thiếu/lặp giai đoạn mà phép so từng cột không thấy
+    IF v_sai > 0 OR v_chuoi IS DISTINCT FROM '30000 -> 32000 -> 29000 -> 33000' THEN
+        RAISE EXCEPTION 'FAIL TEST 9: % giai đoạn sai, chuỗi giá: %', v_sai, v_chuoi;
     END IF;
     RAISE NOTICE 'PASS TEST 9 (F2 hợp lệ): SP101 %', v_chuoi;
 END;
@@ -266,7 +298,11 @@ $$;
 
 -- ----------------------------------------------------------------------------
 -- TEST 11 (Hợp - Hiệu năng): EXPLAIN ANALYZE tra giá bằng GiST (@>) và so sánh thường
--- Sinh tạm 2.000 SP × 50 giai đoạn = 100.000 dòng lịch sử rồi ROLLBACK, không để lại dữ liệu.
+-- Sinh tạm 2.000 SP × 50 giai đoạn = 100.000 dòng, cộng 2.000 khoảng mở do T1 tự tạo khi thêm SP
+-- (tổng 102.008 dòng cả 8 dòng mẫu), rồi ROLLBACK, không để lại dữ liệu.
+-- Lưu ý: ROLLBACK không trả lại số IDENTITY đã cấp, nên ma_lsg sẽ nhảy ~102.000 sau mỗi lần chạy
+-- (TEST 12 cũng tiêu thêm 1 số). Chỉ ảnh hưởng giá trị ma_lsg, không ảnh hưởng dữ liệu.
+-- Không chạy file này bằng psql -1 / --single-transaction: ROLLBACK dưới đây sẽ hủy cả phần trước.
 -- Ghi lại: loại scan (Index Scan dùng chỉ mục nào), Execution Time của từng cách.
 -- ----------------------------------------------------------------------------
 BEGIN;
@@ -297,6 +333,16 @@ SELECT gia_ban FROM lich_su_gia
 WHERE ma_sp = 101500
   AND hieu_luc_tu <= TIMESTAMPTZ '2022-06-15 10:00:00+07'
   AND (hieu_luc_den IS NULL OR TIMESTAMPTZ '2022-06-15 10:00:00+07' < hieu_luc_den);
+
+-- Cách 3: so sánh thường nhưng lấy dòng có hieu_luc_tu lớn nhất <= t (ORDER BY ... LIMIT 1)
+--         -> B-tree idx_lsg_sp_tu đọc đúng 1 dòng; để so công bằng với cách 1
+EXPLAIN (ANALYZE, BUFFERS, COSTS OFF)
+SELECT gia_ban FROM lich_su_gia
+WHERE ma_sp = 101500
+  AND hieu_luc_tu <= TIMESTAMPTZ '2022-06-15 10:00:00+07'
+  AND (hieu_luc_den IS NULL OR TIMESTAMPTZ '2022-06-15 10:00:00+07' < hieu_luc_den)
+ORDER BY hieu_luc_tu DESC
+LIMIT 1;
 
 ROLLBACK;
 
@@ -466,3 +512,31 @@ FROM dt20_test_snapshot
 ORDER BY giai_doan;
 
 ROLLBACK;
+
+-- ----------------------------------------------------------------------------
+-- TEST 18 (Hợp - F1 hợp lệ, tham số mặc định): đổi giá SP101 rồi gọi F1(101) không truyền t
+-- trong CÙNG giao dịch. Kỳ vọng: trả giá mới 40000 (mặc định clock_timestamp()).
+-- Thay đổi được hoàn tác bằng khối con có EXCEPTION, không để lại dữ liệu (chỉ tiêu 1 số IDENTITY ma_lsg).
+-- ----------------------------------------------------------------------------
+DO $$
+DECLARE
+    v_gia NUMERIC;
+BEGIN
+    BEGIN
+        UPDATE san_pham SET gia_hien_tai = 40000, gia_cap_nhat_luc = clock_timestamp()
+         WHERE ma_sp = 101;
+        v_gia := fn_gia_tai_thoi_diem(101);
+        RAISE EXCEPTION USING ERRCODE = 'P0001', MESSAGE = 'hoan_tac_test_18';
+    EXCEPTION WHEN raise_exception THEN
+        IF SQLERRM <> 'hoan_tac_test_18' THEN RAISE; END IF;
+    END;
+
+    IF v_gia IS DISTINCT FROM 40000 THEN
+        RAISE EXCEPTION 'FAIL TEST 18: F1(101) mặc định ra % thay vì giá mới 40000', v_gia;
+    END IF;
+    IF (SELECT gia_hien_tai FROM san_pham WHERE ma_sp = 101) <> 33000 THEN
+        RAISE EXCEPTION 'FAIL TEST 18: thay đổi giá không được hoàn tác';
+    END IF;
+    RAISE NOTICE 'PASS TEST 18 (F1 tham số mặc định): trả giá mới 40000 ngay trong giao dịch, đã hoàn tác';
+END;
+$$;
