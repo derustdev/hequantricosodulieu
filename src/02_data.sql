@@ -4,7 +4,12 @@
 -- TODO (Mạnh): Mở rộng ≥ 20 danh mục, ≥ 40 sản phẩm, ≥ 200 đơn hàng (generate_series + setseed).
 -- Đã có (Hợp): SP101, SP102, SP103 bên dưới là 3 sản phẩm minh chứng cho bảng 3×5 (TEST 6).
 -- ============================================================================
+-- Bat dau giao dich nap du lieu mau
+BEGIN;
 
+-- Tam tat T2 trong giao dich
+ALTER TABLE san_pham
+DISABLE TRIGGER trg_sp_kiem_tra_doi_gia;
 SET timezone = 'Asia/Ho_Chi_Minh';
 
 INSERT INTO danh_muc (ma_dm, ten_dm, ty_le_giam_toi_da, mo_ta) VALUES
@@ -72,3 +77,10 @@ SELECT setval(pg_get_serial_sequence('danh_muc',   'ma_dm'), (SELECT COALESCE(MA
 SELECT setval(pg_get_serial_sequence('nhan_vien',  'ma_nv'), (SELECT COALESCE(MAX(ma_nv), 1) FROM nhan_vien));
 SELECT setval(pg_get_serial_sequence('khach_hang', 'ma_kh'), (SELECT COALESCE(MAX(ma_kh), 1) FROM khach_hang));
 SELECT setval(pg_get_serial_sequence('san_pham',   'ma_sp'), (SELECT COALESCE(MAX(ma_sp), 1) FROM san_pham));
+
+-- Bat lai Trigger T2 sau khi nap du lieu mau
+-- Tac gia: Nguyễn Tín
+ALTER TABLE san_pham
+ENABLE TRIGGER trg_sp_kiem_tra_doi_gia;
+-- Hoan tat giao dich nap du lieu
+COMMIT;
