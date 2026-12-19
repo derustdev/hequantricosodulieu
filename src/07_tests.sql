@@ -833,3 +833,35 @@ $$;
 
 -- Hoan tac du lieu kiem thu
 ROLLBACK;
+
+-- Phuong
+-- test 18: Doanh thu theo giai doan gia.
+--kỳ vọng - Mỗi giai đoạn giá của mỗi sản phẩm có một dòng.
+-- Chỉ tính những đơn hàng hoàn thành.
+-- Giai đoạn không có đơn hàng hoàn thành vẫn xuất hiện.
+-- so_luong_ban và doanh_thu bằng 0 nếu chưa phát sinh giao dịch.
+SELECT *
+FROM fn_doanh_thu_theo_giai_doan_gia();
+
+--test 19: san pham co bien dong gia manh
+SELECT *
+FROM fn_sp_bien_dong_gia_manh();
+
+-- Kiểm tra sản phẩm không có biến động mạnh
+SELECT *
+FROM fn_sp_bien_dong_gia_manh()
+WHERE ma_sp = 101;
+
+-- Kiểm tra doanh thu của một sản phẩm
+SELECT *
+FROM fn_doanh_thu_theo_giai_doan_gia()
+WHERE ma_sp = 101;
+
+-- Kiểm tra tổng doanh thu theo sản phẩm
+SELECT
+    ma_sp,
+    ten_sp,
+    SUM(doanh_thu) AS tong_doanh_thu
+FROM fn_doanh_thu_theo_giai_doan_gia()
+GROUP BY ma_sp, ten_sp
+ORDER BY ma_sp;

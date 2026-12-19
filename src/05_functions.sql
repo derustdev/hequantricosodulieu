@@ -123,3 +123,121 @@ BEGIN
 END;
 $$;
 
+
+-- ============================================================================
+-- F4: Doanh thu theo từng giai đoạn giá
+-- Tac gia: Phuong
+-- Chi tinh don hang da hoan thanh (R8).
+-- Doanh thu su dung don_gia snapshot trong chi_tiet_don_hang.
+-- Giai doan gia duoc xac dinh theo ngay_dat va khoang [hieu_luc_tu, hieu_luc_den).
+-- STABLE: chi doc du lieu.
+-- ============================================================================
+
+CREATE OR REPLACE FUNCTION fn_doanh_thu_theo_giai_doan_gia()
+RETURNS TABLE (
+    ma_sp          INT,
+    ten_sp         VARCHAR,
+    giai_doan      INT,
+    gia_ban        NUMERIC,
+    hieu_luc_tu    TIMESTAMPTZ,
+    hieu_luc_den   TIMESTAMPTZ,
+    so_luong_ban   BIGINT,
+    doanh_thu      NUMERIC
+)
+LANGUAGE sql
+STABLE
+AS $$
+    SELECT
+        sp.ma_sp,
+        sp.ten_sp,
+        (ROW_NUMBER() OVER (
+            PARTITION BY l.ma_sp
+            ORDER BY l.hieu_luc_tu
+        ))::INT AS giai_doan,
+        l.gia_ban,
+        l.hieu_luc_tu,
+        l.hieu_luc_den,
+        COALESCE(SUM(ct.so_luong), 0)::BIGINT AS so_luong_ban,
+        COALESCE(
+            SUM(ct.so_luong * ct.don_gia),
+            0
+        )::NUMERIC AS doanh_thu
+    FROM lich_su_gia l
+    JOIN san_pham sp
+        ON sp.ma_sp = l.ma_sp
+    LEFT JOIN don_hang dh
+        ON dh.trang_thai = 'hoan_thanh'
+       AND dh.ngay_dat >= l.hieu_luc_tu
+       AND (
+            l.hieu_luc_den IS NULL
+            OR dh.ngay_dat < l.hieu_luc_den
+       )
+    LEFT JOIN chi_tiet_don_hang ct
+        ON ct.ma_dh = dh.ma_dh
+       AND ct.ma_sp = l.ma_sp
+    GROUP BY
+        sp.ma_sp,
+        sp.ten_sp,
+        l.ma_lsg,
+        l.gia_ban,
+        l.hieu_luc_tu,
+        l.hieu_luc_den
+    ORDER BY
+        sp.ma_sp,
+        l.hieu_luc_tu;
+$$;
+
+
+-- ============================================================================
+-- F5: Tim san pham co bien dong gia manh
+-- Tac gia: Phuong
+-- Nguong bien dong: >= 15% (tinh ca tang va giam).
+-- Su dung F2 de lay dong thoi gian gia va F3 de tinh phan tram thay doi.
+-- STABLE: chi doc du lieu.
+-- ============================================================================
+
+CREATE OR REPLACE FUNCTION fn_sp_bien_dong_gia_manh()
+RETURNS TABLE (
+    ma_sp                 INT,
+    ten_sp                VARCHAR,
+    giai_doan             INT,
+    gia_cu                NUMERIC,
+    gia_moi               NUMERIC,
+    thoi_diem_thay_doi    TIMESTAMPTZ,
+    phan_tram_thay_doi    NUMERIC,
+    xu_huong              TEXT,
+    ly_do                 VARCHAR
+)
+LANGUAGE sql
+STABLE
+AS $$
+    SELECT
+        sp.ma_sp,
+        sp.ten_sp,
+        tg.giai_doan,
+        tg.gia_truoc AS gia_cu,
+        tg.gia_ban AS gia_moi,
+        tg.hieu_luc_tu AS thoi_diem_thay_doi,
+        fn_phan_tram_thay_doi(
+            tg.gia_truoc,
+            tg.gia_ban
+        ) AS phan_tram_thay_doi,
+        CASE
+            WHEN tg.gia_ban > tg.gia_truoc THEN 'Tăng'
+            WHEN tg.gia_ban < tg.gia_truoc THEN 'Giảm'
+            ELSE 'Không đổi'
+        END AS xu_huong,
+        tg.ly_do
+    FROM san_pham sp
+    CROSS JOIN LATERAL fn_dong_thoi_gian_gia(sp.ma_sp) tg
+    WHERE tg.gia_truoc IS NOT NULL
+      AND ABS(
+            fn_phan_tram_thay_doi(
+                tg.gia_truoc,
+                tg.gia_ban
+            )
+      ) >= 15
+    ORDER BY
+        sp.ma_sp,
+        tg.hieu_luc_tu;
+$$;
