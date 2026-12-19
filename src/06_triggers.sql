@@ -132,15 +132,134 @@ EXECUTE FUNCTION trgfn_sp_kiem_tra_doi_gia();
 
 
 
--- ============================================================================
--- TODO (Thanh): T3 - trg_lsg_chan_chong_lan (BEFORE INSERT OR UPDATE ON lich_su_gia)
---   Kiểm tra chồng lấn khoảng hiệu lực với thông báo lỗi rõ ràng (R1 - Yêu cầu 3 DT20)
--- ============================================================================
+-- DT20 | T3 + T4 | Thanh
+-- Chèn khối này vào vị trí TODO T3/T4 trong src/06_triggers.sql.
+-- Giữ nguyên các trigger T1, T2, T5 và ràng buộc EXCLUDE của nhóm trưởng.
 
--- ============================================================================
--- TODO (Thanh): T4 - trg_lsg_bao_ve (BEFORE UPDATE OR DELETE ON lich_su_gia)
---   Chặn xóa hoặc sửa giá các khoảng lịch sử đã có đơn hàng bán theo (R6)
--- ============================================================================
+-- T3: R1 - Chặn khoảng hiệu lực chồng lấn của cùng sản phẩm.
+-- Tac gia: Thanh
+CREATE OR REPLACE FUNCTION trgfn_lsg_chan_chong_lan()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_bo_qua BIGINT;
+    v_xung_dot BIGINT;
+BEGIN
+    -- Không đọc OLD khi INSERT. Khi UPDATE, loại chính dòng đang sửa.
+    IF TG_OP = 'UPDATE' THEN
+        v_bo_qua := OLD.ma_lsg;
+    END IF;
+
+    -- Để NOT NULL xử lý trường hợp thiếu trường bắt buộc.
+    IF NEW.ma_sp IS NULL OR NEW.hieu_luc_tu IS NULL THEN
+        RETURN NEW;
+    END IF;
+
+    IF NEW.hieu_luc_den IS NOT NULL
+       AND NEW.hieu_luc_den <= NEW.hieu_luc_tu THEN
+        RAISE EXCEPTION 'Khoảng hiệu lực không hợp lệ: thời điểm kết thúc phải sau thời điểm bắt đầu'
+            USING ERRCODE = '23514', CONSTRAINT = 'ck_lsg_khoang_hop_le';
+    END IF;
+
+    SELECT l.ma_lsg INTO v_xung_dot
+    FROM lich_su_gia AS l
+    WHERE l.ma_sp = NEW.ma_sp
+      AND (v_bo_qua IS NULL OR l.ma_lsg <> v_bo_qua)
+      AND tstzrange(l.hieu_luc_tu, l.hieu_luc_den, '[)')
+          && tstzrange(NEW.hieu_luc_tu, NEW.hieu_luc_den, '[)')
+    ORDER BY l.ma_lsg
+    LIMIT 1;
+
+    IF FOUND THEN
+        RAISE EXCEPTION 'Khoảng giá chồng lấn: sản phẩm %, dòng lịch sử xung đột %',
+            NEW.ma_sp, v_xung_dot
+            USING ERRCODE = '23P01',
+                  CONSTRAINT = 'ex_lsg_khong_chong_lan';
+    END IF;
+
+    -- EXCLUDE USING gist vẫn là lớp bảo vệ cuối khi hai phiên chạy đồng thời.
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_lsg_chan_chong_lan ON lich_su_gia;
+-- Tac gia: Thanh
+CREATE TRIGGER trg_lsg_chan_chong_lan
+BEFORE INSERT OR UPDATE ON lich_su_gia
+FOR EACH ROW
+EXECUTE FUNCTION trgfn_lsg_chan_chong_lan();
+
+-- T4: R6 - Bảo vệ khoảng lịch sử đã được sử dụng trong đơn hàng.
+-- Tac gia: Thanh
+CREATE OR REPLACE FUNCTION trgfn_lsg_bao_ve()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_da_ban BOOLEAN;
+BEGIN
+    SELECT EXISTS (
+        SELECT 1
+        FROM chi_tiet_don_hang AS ct
+        JOIN don_hang AS dh ON dh.ma_dh = ct.ma_dh
+        WHERE ct.ma_sp = OLD.ma_sp
+          AND tstzrange(OLD.hieu_luc_tu, OLD.hieu_luc_den, '[)') @> dh.ngay_dat
+    ) INTO v_da_ban;
+
+    IF TG_OP = 'DELETE' THEN
+        IF v_da_ban THEN
+            RAISE EXCEPTION 'R6: Không được xóa lịch sử giá % đã dùng trong đơn hàng', OLD.ma_lsg
+                USING ERRCODE = '23514', CONSTRAINT = 'trg_lsg_bao_ve';
+        END IF;
+        RETURN OLD;
+    END IF;
+
+    IF NOT v_da_ban THEN
+        RETURN NEW;
+    END IF;
+
+    -- Khi đã có đơn hàng, không đổi định danh, sản phẩm, giá hay mốc bắt đầu.
+    IF NEW.ma_lsg IS DISTINCT FROM OLD.ma_lsg
+       OR NEW.ma_sp IS DISTINCT FROM OLD.ma_sp
+       OR NEW.gia_ban IS DISTINCT FROM OLD.gia_ban
+       OR NEW.hieu_luc_tu IS DISTINCT FROM OLD.hieu_luc_tu THEN
+        RAISE EXCEPTION 'R6: Không được sửa giá, sản phẩm hoặc mốc bắt đầu của lịch sử % đã dùng trong đơn hàng', OLD.ma_lsg
+            USING ERRCODE = '23514', CONSTRAINT = 'trg_lsg_bao_ve';
+    END IF;
+
+    IF NEW.hieu_luc_den IS DISTINCT FROM OLD.hieu_luc_den THEN
+        -- Cho T1 đóng khoảng mở, nhưng không được loại bất kỳ đơn hàng nào
+        -- khỏi khoảng cũ. Các khoảng đã đóng và có đơn hàng không đổi mốc kết thúc.
+        IF OLD.hieu_luc_den IS NOT NULL OR NEW.hieu_luc_den IS NULL THEN
+            RAISE EXCEPTION 'R6: Không được đổi mốc kết thúc khoảng đã đóng có đơn hàng (%)', OLD.ma_lsg
+                USING ERRCODE = '23514', CONSTRAINT = 'trg_lsg_bao_ve';
+        END IF;
+
+        IF EXISTS (
+            SELECT 1
+            FROM chi_tiet_don_hang AS ct
+            JOIN don_hang AS dh ON dh.ma_dh = ct.ma_dh
+            WHERE ct.ma_sp = OLD.ma_sp
+              AND dh.ngay_dat >= OLD.hieu_luc_tu
+              AND dh.ngay_dat >= NEW.hieu_luc_den
+        ) THEN
+            RAISE EXCEPTION 'R6: Mốc kết thúc mới loại đơn hàng đã sử dụng lịch sử %', OLD.ma_lsg
+                USING ERRCODE = '23514', CONSTRAINT = 'trg_lsg_bao_ve';
+        END IF;
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_lsg_bao_ve ON lich_su_gia;
+-- Tac gia: Thanh
+CREATE TRIGGER trg_lsg_bao_ve
+BEFORE UPDATE OR DELETE ON lich_su_gia
+FOR EACH ROW
+EXECUTE FUNCTION trgfn_lsg_bao_ve();
+
 
 -- ============================================================================
 -- T5: Chốt đơn giá theo ngay_dat (R7) và cộng tiền khi dòng đã được chèn (R8).
