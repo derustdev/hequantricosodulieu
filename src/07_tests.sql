@@ -466,3 +466,49 @@ FROM dt20_test_snapshot
 ORDER BY giai_doan;
 
 ROLLBACK;
+
+
+-- ============================================================
+-- TEST 18: Kiem thu Function F3
+-- Tac gia: Nguyễn Tín
+-- ============================================================
+
+DO $$
+DECLARE
+    v_ket_qua NUMERIC;
+    v_bao_loi BOOLEAN := FALSE;
+BEGIN
+    -- Test 18.1: Tang gia 20%
+    v_ket_qua := fn_phan_tram_thay_doi(100000, 120000);
+
+    IF v_ket_qua <> 20.00 THEN
+        RAISE EXCEPTION 'FAIL F3: Tang gia sai';
+    END IF;
+
+    RAISE NOTICE 'PASS F3: Tang gia 20%%';
+
+    -- Test 18.2: Giam gia 20%
+    v_ket_qua := fn_phan_tram_thay_doi(100000, 80000);
+
+    IF v_ket_qua <> -20.00 THEN
+        RAISE EXCEPTION 'FAIL F3: Giam gia sai';
+    END IF;
+
+    RAISE NOTICE 'PASS F3: Giam gia 20%%';
+
+    -- Test 18.3: Gia cu bang 0 phai bi tu choi
+    BEGIN
+        PERFORM fn_phan_tram_thay_doi(0, 120000);
+    EXCEPTION
+        WHEN SQLSTATE 'P0001' THEN
+            v_bao_loi := TRUE;
+    END;
+
+    IF NOT v_bao_loi THEN
+        RAISE EXCEPTION 'FAIL F3: Khong chan gia cu bang 0';
+    END IF;
+
+    RAISE NOTICE 'PASS F3: Chan gia cu bang 0';
+END;
+$$;
+
