@@ -1,9 +1,11 @@
 -- ============================================================================
 -- File: 05_functions.sql — Hàm do người dùng định nghĩa (CLO3)
--- Phần đã hoàn thành: F1, F2 (Hợp); F3 (Tín)
--- F3: fn_phan_tram_thay_doi (vô hướng, IMMUTABLE)
--- TODO (Phương): F4 - fn_doanh_thu_theo_giai_doan_gia (RETURNS TABLE, STABLE)
--- TODO (Phương): F5 - fn_sp_bien_dong_gia_manh (RETURNS TABLE, STABLE)
+-- Đã hoàn thành đủ 5 hàm:
+--   + F1: fn_gia_tai_thoi_diem (vô hướng, STABLE) — Phan Văn Hợp
+--   + F2: fn_dong_thoi_gian_gia (RETURNS TABLE, STABLE) — Phan Văn Hợp
+--   + F3: fn_phan_tram_thay_doi (vô hướng, IMMUTABLE) — Nguyễn Quốc Tín
+--   + F4: fn_doanh_thu_theo_giai_doan_gia (RETURNS TABLE, STABLE) — Nguyễn Hoàng Phương
+--   + F5: fn_sp_bien_dong_gia_manh (RETURNS TABLE, STABLE) — Nguyễn Hoàng Phương
 -- ============================================================================
 
 -- ============================================================================
@@ -11,17 +13,11 @@
 --     Dùng tstzrange(hieu_luc_tu, hieu_luc_den, '[)') @> t: cùng biểu thức với ràng buộc
 --     ex_lsg_khong_chong_lan nên dùng được chỉ mục GiST của ràng buộc đó.
 --     Khoảng nửa mở [tu, den): tại đúng mốc đổi giá thì lấy giá MỚI.
---     Trả về đúng 0 hoặc 1 giá: NULL nếu t nằm trước lần ghi giá đầu tiên
---     (EXCLUDE bảo đảm không có 2 khoảng cùng chứa t).
---     Báo lỗi nếu mã SP hoặc t là NULL, hoặc sản phẩm không tồn tại.
---     Mặc định t = clock_timestamp() (thời điểm gọi hàm), cùng quy ước với
---     san_pham.gia_cap_nhat_luc và don_hang.ngay_dat: trong cùng giao dịch vừa đổi giá
---     thì gọi F1(ma_sp) trả giá MỚI (now() là lúc bắt đầu giao dịch nên sẽ trả giá cũ).
---     STABLE: chỉ đọc bảng, không sửa dữ liệu; kết quả cố định trong một câu lệnh
---     nhưng có thể đổi giữa các câu lệnh khi lich_su_gia thay đổi -> không được IMMUTABLE.
+--     Trả về đúng 0 hoặc 1 giá: NULL nếu t nằm trước lần ghi giá đầu tiên.
+--     STABLE: chỉ đọc bảng, kết quả cố định trong 1 câu lệnh nhưng đổi khi bảng đổi.
 -- ============================================================================
 
--- Tac gia: Hợp
+-- Tac gia: Phan Văn Hợp
 CREATE OR REPLACE FUNCTION fn_gia_tai_thoi_diem(
     p_ma_sp      INT,
     p_thoi_diem  TIMESTAMPTZ DEFAULT clock_timestamp()
@@ -53,14 +49,13 @@ BEGIN
 END;
 $$;
 
+
 -- ============================================================================
 -- F2: Dòng thời gian giá của một sản phẩm (RETURNS TABLE), dùng LAG để so với giá trước
---     Mỗi dòng là một giai đoạn giá, kèm mức chênh lệch và % thay đổi so với giai đoạn trước.
---     Sản phẩm không tồn tại -> 0 dòng (theo danh mục kiểm thử của nhóm).
 --     STABLE: chỉ đọc bảng.
 -- ============================================================================
 
--- Tac gia: Hợp
+-- Tac gia: Phan Văn Hợp
 CREATE OR REPLACE FUNCTION fn_dong_thoi_gian_gia(p_ma_sp INT)
 RETURNS TABLE (
     giai_doan     INT,
@@ -92,10 +87,10 @@ $$;
 
 
 -- ============================================================================
--- F3: Ham tinh phan tram thay doi gia
--- Tac gia: Nguyễn Tín
+-- F3: Hàm tính phần trăm thay đổi giá (IMMUTABLE: thuần tính toán từ tham số, không đọc bảng)
 -- ============================================================================
 
+-- Tac gia: Nguyễn Quốc Tín
 CREATE OR REPLACE FUNCTION fn_phan_tram_thay_doi(
     p_gia_cu NUMERIC,
     p_gia_moi NUMERIC
@@ -105,17 +100,14 @@ LANGUAGE plpgsql
 IMMUTABLE
 AS $$
 BEGIN
-    -- Kiem tra gia khong duoc NULL
     IF p_gia_cu IS NULL OR p_gia_moi IS NULL THEN
         RAISE EXCEPTION 'Gia cu va gia moi khong duoc NULL';
     END IF;
 
-    -- Kiem tra gia phai lon hon 0
     IF p_gia_cu <= 0 OR p_gia_moi <= 0 THEN
         RAISE EXCEPTION 'Gia cu va gia moi phai lon hon 0';
     END IF;
 
-    -- Tinh phan tram thay doi
     RETURN ROUND(
         (p_gia_moi - p_gia_cu) * 100 / p_gia_cu,
         2
@@ -125,15 +117,18 @@ $$;
 
 
 -- ============================================================================
--- F4: Doanh thu theo từng giai đoạn giá
--- Tac gia: Phuong
--- Chi tinh don hang da hoan thanh (R8).
--- Doanh thu su dung don_gia snapshot trong chi_tiet_don_hang.
--- Giai doan gia duoc xac dinh theo ngay_dat va khoang [hieu_luc_tu, hieu_luc_den).
--- STABLE: chi doc du lieu.
+-- F4: Doanh thu theo từng giai đoạn giá (chỉ tính đơn hoàn thành, dùng don_gia snapshot)
+--     Có tham số lọc khoảng ngày tùy chọn (DEFAULT NULL = lấy toàn bộ); chặn từ_ngày > đến_ngày.
+--     STABLE: chỉ đọc dữ liệu bảng.
 -- ============================================================================
 
-CREATE OR REPLACE FUNCTION fn_doanh_thu_theo_giai_doan_gia()
+DROP FUNCTION IF EXISTS fn_doanh_thu_theo_giai_doan_gia();
+DROP FUNCTION IF EXISTS fn_doanh_thu_theo_giai_doan_gia(TIMESTAMPTZ, TIMESTAMPTZ);
+-- Tac gia: Nguyễn Hoàng Phương
+CREATE OR REPLACE FUNCTION fn_doanh_thu_theo_giai_doan_gia(
+    p_tu_ngay  TIMESTAMPTZ DEFAULT NULL,
+    p_den_ngay TIMESTAMPTZ DEFAULT NULL
+)
 RETURNS TABLE (
     ma_sp          INT,
     ten_sp         VARCHAR,
@@ -144,9 +139,17 @@ RETURNS TABLE (
     so_luong_ban   BIGINT,
     doanh_thu      NUMERIC
 )
-LANGUAGE sql
+LANGUAGE plpgsql
 STABLE
 AS $$
+BEGIN
+    IF p_tu_ngay IS NOT NULL AND p_den_ngay IS NOT NULL AND p_tu_ngay > p_den_ngay THEN
+        RAISE EXCEPTION 'Khoảng thời gian không hợp lệ: từ ngày (%) lớn hơn đến ngày (%)',
+            p_tu_ngay, p_den_ngay
+            USING ERRCODE = '22007';
+    END IF;
+
+    RETURN QUERY
     SELECT
         sp.ma_sp,
         sp.ten_sp,
@@ -158,20 +161,16 @@ AS $$
         l.hieu_luc_tu,
         l.hieu_luc_den,
         COALESCE(SUM(ct.so_luong), 0)::BIGINT AS so_luong_ban,
-        COALESCE(
-            SUM(ct.so_luong * ct.don_gia),
-            0
-        )::NUMERIC AS doanh_thu
+        COALESCE(SUM(ct.so_luong * ct.don_gia), 0)::NUMERIC AS doanh_thu
     FROM lich_su_gia l
     JOIN san_pham sp
         ON sp.ma_sp = l.ma_sp
     LEFT JOIN don_hang dh
         ON dh.trang_thai = 'hoan_thanh'
        AND dh.ngay_dat >= l.hieu_luc_tu
-       AND (
-            l.hieu_luc_den IS NULL
-            OR dh.ngay_dat < l.hieu_luc_den
-       )
+       AND (l.hieu_luc_den IS NULL OR dh.ngay_dat < l.hieu_luc_den)
+       AND (p_tu_ngay IS NULL OR dh.ngay_dat >= p_tu_ngay)
+       AND (p_den_ngay IS NULL OR dh.ngay_dat <= p_den_ngay)
     LEFT JOIN chi_tiet_don_hang ct
         ON ct.ma_dh = dh.ma_dh
        AND ct.ma_sp = l.ma_sp
@@ -185,18 +184,22 @@ AS $$
     ORDER BY
         sp.ma_sp,
         l.hieu_luc_tu;
+END;
 $$;
 
 
 -- ============================================================================
--- F5: Tim san pham co bien dong gia manh
--- Tac gia: Phuong
--- Nguong bien dong: >= 15% (tinh ca tang va giam).
--- Su dung F2 de lay dong thoi gian gia va F3 de tinh phan tram thay doi.
--- STABLE: chi doc du lieu.
+-- F5: Tìm sản phẩm có biến động giá mạnh >= ngưỡng % (mặc định 15%, tính cả tăng và giảm)
+--     Sử dụng F2 để lấy dòng thời gian giá và F3 để tính phần trăm thay đổi.
+--     STABLE: chỉ đọc dữ liệu bảng.
 -- ============================================================================
 
-CREATE OR REPLACE FUNCTION fn_sp_bien_dong_gia_manh()
+DROP FUNCTION IF EXISTS fn_sp_bien_dong_gia_manh();
+DROP FUNCTION IF EXISTS fn_sp_bien_dong_gia_manh(NUMERIC);
+-- Tac gia: Nguyễn Hoàng Phương
+CREATE OR REPLACE FUNCTION fn_sp_bien_dong_gia_manh(
+    p_nguong NUMERIC DEFAULT 15
+)
 RETURNS TABLE (
     ma_sp                 INT,
     ten_sp                VARCHAR,
@@ -208,9 +211,16 @@ RETURNS TABLE (
     xu_huong              TEXT,
     ly_do                 VARCHAR
 )
-LANGUAGE sql
+LANGUAGE plpgsql
 STABLE
 AS $$
+BEGIN
+    IF p_nguong IS NULL OR p_nguong <= 0 THEN
+        RAISE EXCEPTION 'Ngưỡng phần trăm biến động phải lớn hơn 0 (nhận được: %)', p_nguong
+            USING ERRCODE = '22023';
+    END IF;
+
+    RETURN QUERY
     SELECT
         sp.ma_sp,
         sp.ten_sp,
@@ -218,10 +228,7 @@ AS $$
         tg.gia_truoc AS gia_cu,
         tg.gia_ban AS gia_moi,
         tg.hieu_luc_tu AS thoi_diem_thay_doi,
-        fn_phan_tram_thay_doi(
-            tg.gia_truoc,
-            tg.gia_ban
-        ) AS phan_tram_thay_doi,
+        fn_phan_tram_thay_doi(tg.gia_truoc, tg.gia_ban) AS phan_tram_thay_doi,
         CASE
             WHEN tg.gia_ban > tg.gia_truoc THEN 'Tăng'
             WHEN tg.gia_ban < tg.gia_truoc THEN 'Giảm'
@@ -231,13 +238,9 @@ AS $$
     FROM san_pham sp
     CROSS JOIN LATERAL fn_dong_thoi_gian_gia(sp.ma_sp) tg
     WHERE tg.gia_truoc IS NOT NULL
-      AND ABS(
-            fn_phan_tram_thay_doi(
-                tg.gia_truoc,
-                tg.gia_ban
-            )
-      ) >= 15
+      AND ABS(fn_phan_tram_thay_doi(tg.gia_truoc, tg.gia_ban)) >= p_nguong
     ORDER BY
         sp.ma_sp,
         tg.hieu_luc_tu;
+END;
 $$;

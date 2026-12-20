@@ -1,8 +1,11 @@
 -- ============================================================================
 -- File: 06_triggers.sql — Hệ thống Trigger (CLO4)
--- Phần đã hoàn thành: T1 (Chinh), T2 (Tín), T5 (Hải)
--- T2: Kiểm tra đổi giá theo quy tắc R4 và R5
--- Phần chờ thành viên bổ sung: T3 & T4 (Thanh)
+-- Đã hoàn thành đầy đủ (bao phủ INSERT, UPDATE, DELETE và cả BEFORE, AFTER):
+--   + T1: trg_sp_ghi_lich_su_gia (AFTER INSERT OR UPDATE) — Lê Chinh
+--   + T2: trg_sp_kiem_tra_doi_gia (BEFORE UPDATE, dùng OLD/NEW) — Nguyễn Quốc Tín
+--   + T3: trg_lsg_chan_chong_lan (BEFORE INSERT OR UPDATE) — Nguyễn Tuấn Nhật Thanh
+--   + T4: trg_lsg_bao_ve (BEFORE UPDATE OR DELETE) — Nguyễn Tuấn Nhật Thanh
+--   + T5: trg_ctdh_ap_gia (BEFORE INSERT) & trg_ctdh_cong_tien (AFTER INSERT) — Lê Dương Hoàng Hải
 -- ============================================================================
 
 -- ============================================================================
@@ -11,7 +14,7 @@
 --     Đảm bảo KHÔNG lặp vô hạn: chỉ ghi sang lich_su_gia, không UPDATE san_pham.
 -- ============================================================================
 
--- Tac gia: Chinh
+-- Tac gia: Lê Chinh
 CREATE OR REPLACE FUNCTION trgfn_sp_ghi_lich_su_gia()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -20,7 +23,6 @@ DECLARE
     v_ma_nv INT;
     v_ly_do VARCHAR(200);
 BEGIN
-    -- Đọc thông tin ngữ cảnh từ phiên giao dịch (nếu thủ tục gọi set_config)
     v_ma_nv := NULLIF(current_setting('app.ma_nv', TRUE), '')::INT;
     v_ly_do := COALESCE(
         NULLIF(current_setting('app.ly_do', TRUE), ''),
@@ -31,7 +33,6 @@ BEGIN
     );
 
     IF TG_OP = 'UPDATE' THEN
-        -- Nếu giá không thực sự thay đổi -> bỏ qua để tránh sinh dòng lịch sử rác
         IF NEW.gia_hien_tai IS NOT DISTINCT FROM OLD.gia_hien_tai THEN
             RETURN NULL;
         END IF;
@@ -47,12 +48,12 @@ BEGIN
     INSERT INTO lich_su_gia (ma_sp, gia_ban, hieu_luc_tu, hieu_luc_den, ma_nv, ly_do)
     VALUES (NEW.ma_sp, NEW.gia_hien_tai, NEW.gia_cap_nhat_luc, NULL, v_ma_nv, v_ly_do);
 
-    RETURN NULL; -- AFTER trigger bỏ qua giá trị trả về
+    RETURN NULL;
 END;
 $$;
 
--- Tac gia: Chinh
 DROP TRIGGER IF EXISTS trg_sp_ghi_lich_su_gia ON san_pham;
+-- Tac gia: Lê Chinh
 CREATE TRIGGER trg_sp_ghi_lich_su_gia
 AFTER INSERT OR UPDATE OF gia_hien_tai ON san_pham
 FOR EACH ROW
@@ -60,12 +61,10 @@ EXECUTE FUNCTION trgfn_sp_ghi_lich_su_gia();
 
 
 -- ============================================================================
--- 
--- ============================================================================
--- T2: Kiem tra doi gia san pham (R4, R5)
+-- T2: Kiểm tra đổi giá sản phẩm (R4 chặn đổi giá hồi tố, R5 kiểm tra giá sàn & ±50%)
 -- ============================================================================
 
--- Tac gia: Nguyễn Tín
+-- Tac gia: Nguyễn Quốc Tín
 CREATE OR REPLACE FUNCTION trgfn_sp_kiem_tra_doi_gia()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -73,12 +72,10 @@ AS $$
 DECLARE
     v_phan_tram NUMERIC;
 BEGIN
-    -- Khong cho sua moc gia neu gia khong thay doi
     IF NEW.gia_hien_tai IS NOT DISTINCT FROM OLD.gia_hien_tai THEN
         IF NEW.gia_cap_nhat_luc IS DISTINCT FROM OLD.gia_cap_nhat_luc THEN
             RAISE EXCEPTION 'Khong duoc doi moc thoi gian khi gia khong doi';
         END IF;
-
         RETURN NEW;
     END IF;
 
@@ -88,7 +85,6 @@ BEGIN
             NEW.gia_hien_tai, NEW.gia_san;
     END IF;
 
-    -- Su dung Function F3
     v_phan_tram := fn_phan_tram_thay_doi(
         OLD.gia_hien_tai,
         NEW.gia_hien_tai
@@ -118,26 +114,19 @@ BEGIN
 END;
 $$;
 
--- Tao Trigger T2
-DROP TRIGGER IF EXISTS trg_sp_kiem_tra_doi_gia
-ON san_pham;
-
--- Tac gia: Nguyễn Tín
+DROP TRIGGER IF EXISTS trg_sp_kiem_tra_doi_gia ON san_pham;
+-- Tac gia: Nguyễn Quốc Tín
 CREATE TRIGGER trg_sp_kiem_tra_doi_gia
 BEFORE UPDATE ON san_pham
 FOR EACH ROW
 EXECUTE FUNCTION trgfn_sp_kiem_tra_doi_gia();
 
 
+-- ============================================================================
+-- T3: R1 - Chặn khoảng hiệu lực chồng lấn của cùng sản phẩm (Yêu cầu 3 DT20)
+-- ============================================================================
 
-
-
--- DT20 | T3 + T4 | Thanh
--- Chèn khối này vào vị trí TODO T3/T4 trong src/06_triggers.sql.
--- Giữ nguyên các trigger T1, T2, T5 và ràng buộc EXCLUDE của nhóm trưởng.
-
--- T3: R1 - Chặn khoảng hiệu lực chồng lấn của cùng sản phẩm.
--- Tac gia: Thanh
+-- Tac gia: Nguyễn Tuấn Nhật Thanh
 CREATE OR REPLACE FUNCTION trgfn_lsg_chan_chong_lan()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -146,12 +135,10 @@ DECLARE
     v_bo_qua BIGINT;
     v_xung_dot BIGINT;
 BEGIN
-    -- Không đọc OLD khi INSERT. Khi UPDATE, loại chính dòng đang sửa.
     IF TG_OP = 'UPDATE' THEN
         v_bo_qua := OLD.ma_lsg;
     END IF;
 
-    -- Để NOT NULL xử lý trường hợp thiếu trường bắt buộc.
     IF NEW.ma_sp IS NULL OR NEW.hieu_luc_tu IS NULL THEN
         RETURN NEW;
     END IF;
@@ -184,14 +171,18 @@ END;
 $$;
 
 DROP TRIGGER IF EXISTS trg_lsg_chan_chong_lan ON lich_su_gia;
--- Tac gia: Thanh
+-- Tac gia: Nguyễn Tuấn Nhật Thanh
 CREATE TRIGGER trg_lsg_chan_chong_lan
 BEFORE INSERT OR UPDATE ON lich_su_gia
 FOR EACH ROW
 EXECUTE FUNCTION trgfn_lsg_chan_chong_lan();
 
--- T4: R6 - Bảo vệ khoảng lịch sử đã được sử dụng trong đơn hàng.
--- Tac gia: Thanh
+
+-- ============================================================================
+-- T4: R6 - Bảo vệ khoảng lịch sử đã được sử dụng trong đơn hàng (UPDATE & DELETE)
+-- ============================================================================
+
+-- Tac gia: Nguyễn Tuấn Nhật Thanh
 CREATE OR REPLACE FUNCTION trgfn_lsg_bao_ve()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -219,7 +210,6 @@ BEGIN
         RETURN NEW;
     END IF;
 
-    -- Khi đã có đơn hàng, không đổi định danh, sản phẩm, giá hay mốc bắt đầu.
     IF NEW.ma_lsg IS DISTINCT FROM OLD.ma_lsg
        OR NEW.ma_sp IS DISTINCT FROM OLD.ma_sp
        OR NEW.gia_ban IS DISTINCT FROM OLD.gia_ban
@@ -229,8 +219,6 @@ BEGIN
     END IF;
 
     IF NEW.hieu_luc_den IS DISTINCT FROM OLD.hieu_luc_den THEN
-        -- Cho T1 đóng khoảng mở, nhưng không được loại bất kỳ đơn hàng nào
-        -- khỏi khoảng cũ. Các khoảng đã đóng và có đơn hàng không đổi mốc kết thúc.
         IF OLD.hieu_luc_den IS NOT NULL OR NEW.hieu_luc_den IS NULL THEN
             RAISE EXCEPTION 'R6: Không được đổi mốc kết thúc khoảng đã đóng có đơn hàng (%)', OLD.ma_lsg
                 USING ERRCODE = '23514', CONSTRAINT = 'trg_lsg_bao_ve';
@@ -254,7 +242,7 @@ END;
 $$;
 
 DROP TRIGGER IF EXISTS trg_lsg_bao_ve ON lich_su_gia;
--- Tac gia: Thanh
+-- Tac gia: Nguyễn Tuấn Nhật Thanh
 CREATE TRIGGER trg_lsg_bao_ve
 BEFORE UPDATE OR DELETE ON lich_su_gia
 FOR EACH ROW
@@ -262,10 +250,10 @@ EXECUTE FUNCTION trgfn_lsg_bao_ve();
 
 
 -- ============================================================================
--- T5: Chốt đơn giá theo ngay_dat (R7) và cộng tiền khi dòng đã được chèn (R8).
+-- T5: Chốt đơn giá theo ngay_dat (R7) và cộng tổng tiền khi chèn chi tiết đơn (R8)
 -- ============================================================================
 
--- Tac gia: Hải
+-- Tac gia: Lê Dương Hoàng Hải
 CREATE OR REPLACE FUNCTION trgfn_ctdh_ap_gia()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -291,14 +279,14 @@ BEGIN
 END;
 $$;
 
--- Tac gia: Hải
 DROP TRIGGER IF EXISTS trg_ctdh_ap_gia ON chi_tiet_don_hang;
+-- Tac gia: Lê Dương Hoàng Hải
 CREATE TRIGGER trg_ctdh_ap_gia
 BEFORE INSERT ON chi_tiet_don_hang
 FOR EACH ROW
 EXECUTE FUNCTION trgfn_ctdh_ap_gia();
 
--- Tac gia: Hải
+-- Tac gia: Lê Dương Hoàng Hải
 CREATE OR REPLACE FUNCTION trgfn_ctdh_cong_tien()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -312,8 +300,8 @@ BEGIN
 END;
 $$;
 
--- Tac gia: Hải
 DROP TRIGGER IF EXISTS trg_ctdh_cong_tien ON chi_tiet_don_hang;
+-- Tac gia: Lê Dương Hoàng Hải
 CREATE TRIGGER trg_ctdh_cong_tien
 AFTER INSERT ON chi_tiet_don_hang
 FOR EACH ROW

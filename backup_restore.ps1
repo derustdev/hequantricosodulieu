@@ -20,7 +20,7 @@ Write-Host "3. Chay pg_restore vao $tmpDb ..." -ForegroundColor Cyan
 if ($LASTEXITCODE -ne 0) { throw "pg_restore that bai!" }
 
 Write-Host "4. Kiem tra du lieu sau phuc hoi ..." -ForegroundColor Cyan
-& "$bin\psql.exe" -U postgres -h localhost -d $tmpDb -v ON_ERROR_STOP=1 -c "SELECT 'san_pham' AS bang, COUNT(*) FROM san_pham UNION ALL SELECT 'lich_su_gia', COUNT(*) FROM lich_su_gia UNION ALL SELECT 'mv_bien_dong_gia_thang', COUNT(*) FROM mv_bien_dong_gia_thang;"
+& "$bin\psql.exe" -U postgres -h localhost -d $tmpDb -v ON_ERROR_STOP=1 -c "SELECT 'danh_muc' AS doi_tuong, COUNT(*) FROM danh_muc UNION ALL SELECT 'san_pham', COUNT(*) FROM san_pham UNION ALL SELECT 'lich_su_gia', COUNT(*) FROM lich_su_gia UNION ALL SELECT 'don_hang', COUNT(*) FROM don_hang UNION ALL SELECT 'chi_tiet_don_hang', COUNT(*) FROM chi_tiet_don_hang UNION ALL SELECT 'v_gia_hien_hanh', COUNT(*) FROM v_gia_hien_hanh UNION ALL SELECT 'mv_bien_dong_gia_thang', COUNT(*) FROM mv_bien_dong_gia_thang;"
 
 Write-Host "5. Don dep CSDL tam $tmpDb ..." -ForegroundColor Cyan
 & "$bin\psql.exe" -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS $tmpDb;"

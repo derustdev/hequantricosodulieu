@@ -1,7 +1,7 @@
 -- ============================================================================
 -- ĐỀ TÀI 20: LỊCH SỬ GIÁ THEO THỜI GIAN (PostgreSQL 18)
 -- File: 01_schema.sql — Lược đồ 7 bảng, khóa chính/ngoại, CHECK và EXCLUDE
--- Tac gia: Chinh (Nhóm trưởng)
+-- Tac gia: Lê Chinh (Nhóm trưởng)
 -- ============================================================================
 
 SET timezone = 'Asia/Ho_Chi_Minh';
