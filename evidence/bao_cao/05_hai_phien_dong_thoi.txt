@@ -1,0 +1,23 @@
+Hai phien psql, READ COMMITTED, san pham 106
+Trang thai khi A chua COMMIT (pg_stat_activity):
+active|Timeout|PgSleep|SELECT pg_sleep(4);
+active|Lock|transactionid|INSERT INTO lich_su_gia(ma_sp,gia_ban,hieu_luc_tu,hieu_luc_d
+A: BEGIN
+A: INSERT 0 1
+A:  pg_sleep 
+A: ----------
+A:  
+A: (1 row)
+A: 
+A: COMMIT
+B: Timing is on.
+B: psql:b.sql:2: ERROR:  conflicting key value violates exclusion constraint "ex_lsg_khong_chong_lan"
+B: DETAIL:  Key (ma_sp, tstzrange(hieu_luc_tu, hieu_luc_den, '[)'::text))=(106, ["2024-02-01 00:00:00+07","2024-04-01 00:00:00+07")) conflicts with existing key (ma_sp, tstzrange(hieu_luc_tu, hieu_luc_den, '[)'::text))=(106, ["2024-01-01 00:00:00+07","2024-03-01 00:00:00+07")).
+B: Time: 2479.120 ms (00:02.479)
+ ma_sp | gia_ban |      hieu_luc_tu       |      hieu_luc_den      
+-------+---------+------------------------+------------------------
+   106 |   20000 | 2024-01-01 00:00:00+07 | 2024-03-01 00:00:00+07
+   106 |   24000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07
+   106 |   26000 | 2025-07-01 00:00:00+07 | 
+(3 rows)
+

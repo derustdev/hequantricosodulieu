@@ -1,0 +1,301 @@
+                                 version                                 
+-------------------------------------------------------------------------
+ PostgreSQL 18.6 on x86_64-windows, compiled by msvc-19.44.35228, 64-bit
+(1 row)
+
+BEGIN
+INSERT 0 2000
+INSERT 0 100000
+ANALYZE
+ so_dong 
+---------
+  102122
+(1 row)
+
+### LUOT 1
+                                                                  QUERY PLAN                                                                   
+-----------------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using ex_lsg_khong_chong_lan on lich_su_gia (actual time=0.033..0.034 rows=1.00 loops=1)
+   Index Cond: ((ma_sp = 101500) AND (tstzrange(hieu_luc_tu, hieu_luc_den, '[)'::text) @> '2022-06-15 10:00:00+07'::timestamp with time zone))
+   Index Searches: 1
+   Buffers: shared hit=5
+ Planning:
+   Buffers: shared hit=11
+ Planning Time: 0.122 ms
+ Execution Time: 0.042 ms
+(8 rows)
+
+                                                   QUERY PLAN                                                   
+----------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on lich_su_gia (actual time=0.060..0.060 rows=1.00 loops=1)
+   Recheck Cond: ((ma_sp = 101500) AND (hieu_luc_tu <= '2022-06-15 10:00:00+07'::timestamp with time zone))
+   Filter: ((hieu_luc_den IS NULL) OR ('2022-06-15 10:00:00+07'::timestamp with time zone < hieu_luc_den))
+   Rows Removed by Filter: 23
+   Heap Blocks: exact=24
+   Buffers: shared hit=27
+   ->  Bitmap Index Scan on idx_lsg_sp_tu (actual time=0.016..0.016 rows=24.00 loops=1)
+         Index Cond: ((ma_sp = 101500) AND (hieu_luc_tu <= '2022-06-15 10:00:00+07'::timestamp with time zone))
+         Index Searches: 1
+         Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=17
+ Planning Time: 0.086 ms
+ Execution Time: 0.072 ms
+(14 rows)
+
+                                                   QUERY PLAN                                                    
+-----------------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.006..0.006 rows=1.00 loops=1)
+   Buffers: shared hit=4
+   ->  Index Scan using idx_lsg_sp_tu on lich_su_gia (actual time=0.005..0.005 rows=1.00 loops=1)
+         Index Cond: ((ma_sp = 101500) AND (hieu_luc_tu <= '2022-06-15 10:00:00+07'::timestamp with time zone))
+         Filter: ((hieu_luc_den IS NULL) OR ('2022-06-15 10:00:00+07'::timestamp with time zone < hieu_luc_den))
+         Index Searches: 1
+         Buffers: shared hit=4
+ Planning:
+   Buffers: shared hit=6
+ Planning Time: 0.074 ms
+ Execution Time: 0.014 ms
+(11 rows)
+
+### LUOT 2
+                                                                  QUERY PLAN                                                                   
+-----------------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using ex_lsg_khong_chong_lan on lich_su_gia (actual time=0.020..0.020 rows=1.00 loops=1)
+   Index Cond: ((ma_sp = 101500) AND (tstzrange(hieu_luc_tu, hieu_luc_den, '[)'::text) @> '2022-06-15 10:00:00+07'::timestamp with time zone))
+   Index Searches: 1
+   Buffers: shared hit=5
+ Planning Time: 0.051 ms
+ Execution Time: 0.027 ms
+(6 rows)
+
+                                                   QUERY PLAN                                                   
+----------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on lich_su_gia (actual time=0.023..0.024 rows=1.00 loops=1)
+   Recheck Cond: ((ma_sp = 101500) AND (hieu_luc_tu <= '2022-06-15 10:00:00+07'::timestamp with time zone))
+   Filter: ((hieu_luc_den IS NULL) OR ('2022-06-15 10:00:00+07'::timestamp with time zone < hieu_luc_den))
+   Rows Removed by Filter: 23
+   Heap Blocks: exact=24
+   Buffers: shared hit=27
+   ->  Bitmap Index Scan on idx_lsg_sp_tu (actual time=0.006..0.006 rows=24.00 loops=1)
+         Index Cond: ((ma_sp = 101500) AND (hieu_luc_tu <= '2022-06-15 10:00:00+07'::timestamp with time zone))
+         Index Searches: 1
+         Buffers: shared hit=3
+ Planning Time: 0.053 ms
+ Execution Time: 0.032 ms
+(12 rows)
+
+                                                   QUERY PLAN                                                    
+-----------------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.007..0.008 rows=1.00 loops=1)
+   Buffers: shared hit=4
+   ->  Index Scan using idx_lsg_sp_tu on lich_su_gia (actual time=0.007..0.007 rows=1.00 loops=1)
+         Index Cond: ((ma_sp = 101500) AND (hieu_luc_tu <= '2022-06-15 10:00:00+07'::timestamp with time zone))
+         Filter: ((hieu_luc_den IS NULL) OR ('2022-06-15 10:00:00+07'::timestamp with time zone < hieu_luc_den))
+         Index Searches: 1
+         Buffers: shared hit=4
+ Planning Time: 0.059 ms
+ Execution Time: 0.015 ms
+(9 rows)
+
+### LUOT 3
+                                                                  QUERY PLAN                                                                   
+-----------------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using ex_lsg_khong_chong_lan on lich_su_gia (actual time=0.020..0.020 rows=1.00 loops=1)
+   Index Cond: ((ma_sp = 101500) AND (tstzrange(hieu_luc_tu, hieu_luc_den, '[)'::text) @> '2022-06-15 10:00:00+07'::timestamp with time zone))
+   Index Searches: 1
+   Buffers: shared hit=5
+ Planning Time: 0.049 ms
+ Execution Time: 0.026 ms
+(6 rows)
+
+                                                   QUERY PLAN                                                   
+----------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on lich_su_gia (actual time=0.022..0.022 rows=1.00 loops=1)
+   Recheck Cond: ((ma_sp = 101500) AND (hieu_luc_tu <= '2022-06-15 10:00:00+07'::timestamp with time zone))
+   Filter: ((hieu_luc_den IS NULL) OR ('2022-06-15 10:00:00+07'::timestamp with time zone < hieu_luc_den))
+   Rows Removed by Filter: 23
+   Heap Blocks: exact=24
+   Buffers: shared hit=27
+   ->  Bitmap Index Scan on idx_lsg_sp_tu (actual time=0.006..0.006 rows=24.00 loops=1)
+         Index Cond: ((ma_sp = 101500) AND (hieu_luc_tu <= '2022-06-15 10:00:00+07'::timestamp with time zone))
+         Index Searches: 1
+         Buffers: shared hit=3
+ Planning Time: 0.051 ms
+ Execution Time: 0.031 ms
+(12 rows)
+
+                                                   QUERY PLAN                                                    
+-----------------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.007..0.007 rows=1.00 loops=1)
+   Buffers: shared hit=4
+   ->  Index Scan using idx_lsg_sp_tu on lich_su_gia (actual time=0.007..0.007 rows=1.00 loops=1)
+         Index Cond: ((ma_sp = 101500) AND (hieu_luc_tu <= '2022-06-15 10:00:00+07'::timestamp with time zone))
+         Filter: ((hieu_luc_den IS NULL) OR ('2022-06-15 10:00:00+07'::timestamp with time zone < hieu_luc_den))
+         Index Searches: 1
+         Buffers: shared hit=4
+ Planning Time: 0.058 ms
+ Execution Time: 0.016 ms
+(9 rows)
+
+### LUOT 4
+                                                                  QUERY PLAN                                                                   
+-----------------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using ex_lsg_khong_chong_lan on lich_su_gia (actual time=0.021..0.021 rows=1.00 loops=1)
+   Index Cond: ((ma_sp = 101500) AND (tstzrange(hieu_luc_tu, hieu_luc_den, '[)'::text) @> '2022-06-15 10:00:00+07'::timestamp with time zone))
+   Index Searches: 1
+   Buffers: shared hit=5
+ Planning Time: 0.070 ms
+ Execution Time: 0.028 ms
+(6 rows)
+
+                                                   QUERY PLAN                                                   
+----------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on lich_su_gia (actual time=0.025..0.025 rows=1.00 loops=1)
+   Recheck Cond: ((ma_sp = 101500) AND (hieu_luc_tu <= '2022-06-15 10:00:00+07'::timestamp with time zone))
+   Filter: ((hieu_luc_den IS NULL) OR ('2022-06-15 10:00:00+07'::timestamp with time zone < hieu_luc_den))
+   Rows Removed by Filter: 23
+   Heap Blocks: exact=24
+   Buffers: shared hit=27
+   ->  Bitmap Index Scan on idx_lsg_sp_tu (actual time=0.007..0.007 rows=24.00 loops=1)
+         Index Cond: ((ma_sp = 101500) AND (hieu_luc_tu <= '2022-06-15 10:00:00+07'::timestamp with time zone))
+         Index Searches: 1
+         Buffers: shared hit=3
+ Planning Time: 0.058 ms
+ Execution Time: 0.034 ms
+(12 rows)
+
+                                                   QUERY PLAN                                                    
+-----------------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.008..0.008 rows=1.00 loops=1)
+   Buffers: shared hit=4
+   ->  Index Scan using idx_lsg_sp_tu on lich_su_gia (actual time=0.007..0.007 rows=1.00 loops=1)
+         Index Cond: ((ma_sp = 101500) AND (hieu_luc_tu <= '2022-06-15 10:00:00+07'::timestamp with time zone))
+         Filter: ((hieu_luc_den IS NULL) OR ('2022-06-15 10:00:00+07'::timestamp with time zone < hieu_luc_den))
+         Index Searches: 1
+         Buffers: shared hit=4
+ Planning Time: 0.062 ms
+ Execution Time: 0.016 ms
+(9 rows)
+
+### LUOT 5
+                                                                  QUERY PLAN                                                                   
+-----------------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using ex_lsg_khong_chong_lan on lich_su_gia (actual time=0.020..0.021 rows=1.00 loops=1)
+   Index Cond: ((ma_sp = 101500) AND (tstzrange(hieu_luc_tu, hieu_luc_den, '[)'::text) @> '2022-06-15 10:00:00+07'::timestamp with time zone))
+   Index Searches: 1
+   Buffers: shared hit=5
+ Planning Time: 0.050 ms
+ Execution Time: 0.027 ms
+(6 rows)
+
+                                                   QUERY PLAN                                                   
+----------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on lich_su_gia (actual time=0.023..0.023 rows=1.00 loops=1)
+   Recheck Cond: ((ma_sp = 101500) AND (hieu_luc_tu <= '2022-06-15 10:00:00+07'::timestamp with time zone))
+   Filter: ((hieu_luc_den IS NULL) OR ('2022-06-15 10:00:00+07'::timestamp with time zone < hieu_luc_den))
+   Rows Removed by Filter: 23
+   Heap Blocks: exact=24
+   Buffers: shared hit=27
+   ->  Bitmap Index Scan on idx_lsg_sp_tu (actual time=0.006..0.006 rows=24.00 loops=1)
+         Index Cond: ((ma_sp = 101500) AND (hieu_luc_tu <= '2022-06-15 10:00:00+07'::timestamp with time zone))
+         Index Searches: 1
+         Buffers: shared hit=3
+ Planning Time: 0.053 ms
+ Execution Time: 0.031 ms
+(12 rows)
+
+                                                   QUERY PLAN                                                    
+-----------------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.007..0.008 rows=1.00 loops=1)
+   Buffers: shared hit=4
+   ->  Index Scan using idx_lsg_sp_tu on lich_su_gia (actual time=0.007..0.007 rows=1.00 loops=1)
+         Index Cond: ((ma_sp = 101500) AND (hieu_luc_tu <= '2022-06-15 10:00:00+07'::timestamp with time zone))
+         Filter: ((hieu_luc_den IS NULL) OR ('2022-06-15 10:00:00+07'::timestamp with time zone < hieu_luc_den))
+         Index Searches: 1
+         Buffers: shared hit=4
+ Planning Time: 0.059 ms
+ Execution Time: 0.015 ms
+(9 rows)
+
+### LUOT 6
+                                                                  QUERY PLAN                                                                   
+-----------------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using ex_lsg_khong_chong_lan on lich_su_gia (actual time=0.019..0.019 rows=1.00 loops=1)
+   Index Cond: ((ma_sp = 101500) AND (tstzrange(hieu_luc_tu, hieu_luc_den, '[)'::text) @> '2022-06-15 10:00:00+07'::timestamp with time zone))
+   Index Searches: 1
+   Buffers: shared hit=5
+ Planning Time: 0.049 ms
+ Execution Time: 0.026 ms
+(6 rows)
+
+                                                   QUERY PLAN                                                   
+----------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on lich_su_gia (actual time=0.022..0.023 rows=1.00 loops=1)
+   Recheck Cond: ((ma_sp = 101500) AND (hieu_luc_tu <= '2022-06-15 10:00:00+07'::timestamp with time zone))
+   Filter: ((hieu_luc_den IS NULL) OR ('2022-06-15 10:00:00+07'::timestamp with time zone < hieu_luc_den))
+   Rows Removed by Filter: 23
+   Heap Blocks: exact=24
+   Buffers: shared hit=27
+   ->  Bitmap Index Scan on idx_lsg_sp_tu (actual time=0.006..0.006 rows=24.00 loops=1)
+         Index Cond: ((ma_sp = 101500) AND (hieu_luc_tu <= '2022-06-15 10:00:00+07'::timestamp with time zone))
+         Index Searches: 1
+         Buffers: shared hit=3
+ Planning Time: 0.051 ms
+ Execution Time: 0.031 ms
+(12 rows)
+
+                                                   QUERY PLAN                                                    
+-----------------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.007..0.007 rows=1.00 loops=1)
+   Buffers: shared hit=4
+   ->  Index Scan using idx_lsg_sp_tu on lich_su_gia (actual time=0.007..0.007 rows=1.00 loops=1)
+         Index Cond: ((ma_sp = 101500) AND (hieu_luc_tu <= '2022-06-15 10:00:00+07'::timestamp with time zone))
+         Filter: ((hieu_luc_den IS NULL) OR ('2022-06-15 10:00:00+07'::timestamp with time zone < hieu_luc_den))
+         Index Searches: 1
+         Buffers: shared hit=4
+ Planning Time: 0.057 ms
+ Execution Time: 0.015 ms
+(9 rows)
+
+### LUOT 7
+                                                                  QUERY PLAN                                                                   
+-----------------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using ex_lsg_khong_chong_lan on lich_su_gia (actual time=0.019..0.020 rows=1.00 loops=1)
+   Index Cond: ((ma_sp = 101500) AND (tstzrange(hieu_luc_tu, hieu_luc_den, '[)'::text) @> '2022-06-15 10:00:00+07'::timestamp with time zone))
+   Index Searches: 1
+   Buffers: shared hit=5
+ Planning Time: 0.048 ms
+ Execution Time: 0.026 ms
+(6 rows)
+
+                                                   QUERY PLAN                                                   
+----------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on lich_su_gia (actual time=0.030..0.031 rows=1.00 loops=1)
+   Recheck Cond: ((ma_sp = 101500) AND (hieu_luc_tu <= '2022-06-15 10:00:00+07'::timestamp with time zone))
+   Filter: ((hieu_luc_den IS NULL) OR ('2022-06-15 10:00:00+07'::timestamp with time zone < hieu_luc_den))
+   Rows Removed by Filter: 23
+   Heap Blocks: exact=24
+   Buffers: shared hit=27
+   ->  Bitmap Index Scan on idx_lsg_sp_tu (actual time=0.008..0.008 rows=24.00 loops=1)
+         Index Cond: ((ma_sp = 101500) AND (hieu_luc_tu <= '2022-06-15 10:00:00+07'::timestamp with time zone))
+         Index Searches: 1
+         Buffers: shared hit=3
+ Planning Time: 0.073 ms
+ Execution Time: 0.042 ms
+(12 rows)
+
+                                                   QUERY PLAN                                                    
+-----------------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.007..0.008 rows=1.00 loops=1)
+   Buffers: shared hit=4
+   ->  Index Scan using idx_lsg_sp_tu on lich_su_gia (actual time=0.007..0.007 rows=1.00 loops=1)
+         Index Cond: ((ma_sp = 101500) AND (hieu_luc_tu <= '2022-06-15 10:00:00+07'::timestamp with time zone))
+         Filter: ((hieu_luc_den IS NULL) OR ('2022-06-15 10:00:00+07'::timestamp with time zone < hieu_luc_den))
+         Index Searches: 1
+         Buffers: shared hit=4
+ Planning Time: 0.058 ms
+ Execution Time: 0.015 ms
+(9 rows)
+
+ROLLBACK

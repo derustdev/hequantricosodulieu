@@ -1,0 +1,138 @@
+                                 version                                 
+-------------------------------------------------------------------------
+ PostgreSQL 18.6 on x86_64-windows, compiled by msvc-19.44.35228, 64-bit
+(1 row)
+
+=== 1. T1 vi pham: da co don dat vao ngay mai, doi gia ngay hom nay -> buoc dong khoang bi T4 chan
+BEGIN
+INSERT 0 1
+INSERT 0 1
+SAVEPOINT
+psql:bosung.sql:10: ERROR:  23514: R6: Mốc kết thúc mới loại đơn hàng đã sử dụng lịch sử 6
+CONTEXT:  PL/pgSQL function trgfn_lsg_bao_ve() line 47 at RAISE
+SQL statement "UPDATE lich_su_gia
+           SET hieu_luc_den = NEW.gia_cap_nhat_luc
+         WHERE ma_sp = NEW.ma_sp
+           AND hieu_luc_den IS NULL"
+PL/pgSQL function trgfn_sp_ghi_lich_su_gia() line 21 at SQL statement
+CONSTRAINT NAME:  trg_lsg_bao_ve
+LOCATION:  exec_stmt_raise, pl_exec.c:3923
+ROLLBACK
+ gia_hien_tai | so_dong_lich_su 
+--------------+-----------------
+        33000 |               4
+(1 row)
+
+ROLLBACK
+=== 2. trg_ctdh_cong_tien vi pham: tong tien vuot NUMERIC(14,0)
+BEGIN
+INSERT 0 1
+SAVEPOINT
+psql:bosung.sql:18: ERROR:  22003: numeric field overflow
+DETAIL:  A field with precision 14, scale 0 must round to an absolute value less than 10^14.
+CONTEXT:  SQL statement "UPDATE don_hang AS dh
+       SET tong_tien = dh.tong_tien + NEW.so_luong * NEW.don_gia
+     WHERE dh.ma_dh = NEW.ma_dh"
+PL/pgSQL function trgfn_ctdh_cong_tien() line 3 at SQL statement
+LOCATION:  apply_typmod, numeric.c:8129
+ROLLBACK
+ tong_tien | so_chi_tiet 
+-----------+-------------
+         0 |           0
+(1 row)
+
+ROLLBACK
+=== 3. Xoa doan lich su dau tien (chua co don) roi doi soat R2, R3
+BEGIN
+DELETE 1
+ gia_t1 
+--------
+       
+(1 row)
+
+ quy_tac | count 
+---------+-------
+ R2      |     0
+ R3      |     0
+(2 rows)
+
+ROLLBACK
+=== 4. Sua don_gia, xoa chi tiet, doi ngay_dat sau khi lap don
+BEGIN
+UPDATE 3
+ROLLBACK
+BEGIN
+DELETE 3
+ tong_tien 
+-----------
+    648000
+(1 row)
+
+ROLLBACK
+BEGIN
+UPDATE 1
+ROLLBACK
+=== 5. Dat gia co hieu luc sau 7 ngay
+BEGIN
+UPDATE 1
+ gia_hien_tai | f1_bay_gio | f1_sau_8_ngay 
+--------------+------------+---------------
+        34000 |      33000 |         34000
+(1 row)
+
+ROLLBACK
+=== 6. Sua gia cua dong da dong nhung chua co don
+BEGIN
+UPDATE 1
+ROLLBACK
+=== 7. P2 giam 40% danh muc 1 (toi da 30%)
+psql:bosung.sql:41: NOTICE:  00000: Đã hoàn tác đợt đổi giá danh mục 1
+LOCATION:  exec_stmt_raise, pl_exec.c:3923
+psql:bosung.sql:41: ERROR:  P0001: Tỷ lệ không hợp lệ. Giảm tối đa 30.00 phần trăm, tăng tối đa 50 phần trăm
+CONTEXT:  PL/pgSQL function sp_doi_gia_theo_danh_muc(integer,numeric,integer,text) line 21 at RAISE
+LOCATION:  exec_stmt_raise, pl_exec.c:3923
+=== 8. Chen chong lan khi T3 bat, roi khi T3 tam tat
+psql:bosung.sql:43: ERROR:  23P01: Khoảng giá chồng lấn: sản phẩm 101, dòng lịch sử xung đột 1
+CONTEXT:  PL/pgSQL function trgfn_lsg_chan_chong_lan() line 30 at RAISE
+CONSTRAINT NAME:  ex_lsg_khong_chong_lan
+LOCATION:  exec_stmt_raise, pl_exec.c:3923
+BEGIN
+ALTER TABLE
+psql:bosung.sql:45: ERROR:  23P01: conflicting key value violates exclusion constraint "ex_lsg_khong_chong_lan"
+DETAIL:  Key (ma_sp, tstzrange(hieu_luc_tu, hieu_luc_den, '[)'::text))=(101, ["2025-02-01 00:00:00+07","2025-04-01 00:00:00+07")) conflicts with existing key (ma_sp, tstzrange(hieu_luc_tu, hieu_luc_den, '[)'::text))=(101, ["2025-01-01 00:00:00+07","2025-03-01 00:00:00+07")).
+SCHEMA NAME:  public
+TABLE NAME:  lich_su_gia
+CONSTRAINT NAME:  ex_lsg_khong_chong_lan
+LOCATION:  check_exclusion_or_unique_constraint, execIndexing.c:937
+ROLLBACK
+=== 9. WITHOUT OVERLAPS cua PostgreSQL 18
+BEGIN
+CREATE TABLE
+INSERT 0 2
+psql:bosung.sql:49: ERROR:  23P01: conflicting key value violates exclusion constraint "thu_pkey"
+DETAIL:  Key (ma_sp, khoang)=(101, ["2025-02-01 00:00:00+07","2025-04-01 00:00:00+07")) conflicts with existing key (ma_sp, khoang)=(101, ["2025-01-01 00:00:00+07","2025-03-01 00:00:00+07")).
+SCHEMA NAME:  pg_temp_5
+TABLE NAME:  thu
+CONSTRAINT NAME:  thu_pkey
+LOCATION:  check_exclusion_or_unique_constraint, execIndexing.c:937
+ROLLBACK
+=== 10. V1 khop gia_hien_tai; tong F4 so voi chi tiet don hoan thanh
+ so_dong | so_khop 
+---------+---------
+      60 |      60
+(1 row)
+
+  tong_f4  | tong_truc_tiep 
+-----------+----------------
+ 140075000 |      140075000
+(1 row)
+
+=== 11. Lap don voi san pham ngung ban
+BEGIN
+UPDATE 1
+ ma_dh | tong_tien 
+-------+-----------
+   258 |     32000
+(1 row)
+
+ROLLBACK
