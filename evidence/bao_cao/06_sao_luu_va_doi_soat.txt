@@ -1,0 +1,24 @@
+pg_dump -Fc, pg_restore vao CSDL trong
+ma thoat pg_restore = 0
+danh_muc | goc | 20|e9d59bb13337b3913242543965564c30
+danh_muc | phuc_hoi | 20|e9d59bb13337b3913242543965564c30
+nhan_vien | goc | 10|1bdfb1056b415d502dee5ae60bd9a84f
+nhan_vien | phuc_hoi | 10|1bdfb1056b415d502dee5ae60bd9a84f
+khach_hang | goc | 50|6921e0f1c02e40472d147fd132699a55
+khach_hang | phuc_hoi | 50|6921e0f1c02e40472d147fd132699a55
+san_pham | goc | 60|0115a9536f7a7714cb3376fa4d7cd75a
+san_pham | phuc_hoi | 60|0115a9536f7a7714cb3376fa4d7cd75a
+lich_su_gia | goc | 122|b36acc844208acd64a52abe0edced12c
+lich_su_gia | phuc_hoi | 122|b36acc844208acd64a52abe0edced12c
+don_hang | goc | 250|04a96a031713ddc55798f9ecf9752760
+don_hang | phuc_hoi | 250|04a96a031713ddc55798f9ecf9752760
+chi_tiet_don_hang | goc | 750|d6227df3e4174147f598d07e74b2fa43
+chi_tiet_don_hang | phuc_hoi | 750|d6227df3e4174147f598d07e74b2fa43
+v_gia_hien_hanh | goc | 60|90941f9a1c8bc72c832b7cffbbe8c618
+v_gia_hien_hanh | phuc_hoi | 60|90941f9a1c8bc72c832b7cffbbe8c618
+mv_bien_dong_gia_thang | goc | 47|84b4af23525edd12bdd719027558bd40
+mv_bien_dong_gia_thang | phuc_hoi | 47|84b4af23525edd12bdd719027558bd40
+trigger sau phuc hoi: 6
+So lich su gia giua hai thu tu chay (bo ma_lsg, created_at):
+122|c1ca96a8818e3b5f7c7202bd3bdf344a
+122|c1ca96a8818e3b5f7c7202bd3bdf344a

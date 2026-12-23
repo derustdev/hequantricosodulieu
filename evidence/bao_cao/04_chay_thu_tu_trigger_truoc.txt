@@ -1,0 +1,761 @@
+>>> 01_schema
+SET
+CREATE EXTENSION
+psql:src/01_schema.sql:13: NOTICE:  materialized view "mv_bien_dong_gia_thang" does not exist, skipping
+DROP MATERIALIZED VIEW
+psql:src/01_schema.sql:14: NOTICE:  view "v_gia_hien_hanh" does not exist, skipping
+DROP VIEW
+psql:src/01_schema.sql:15: NOTICE:  table "chi_tiet_don_hang" does not exist, skipping
+DROP TABLE
+psql:src/01_schema.sql:16: NOTICE:  table "don_hang" does not exist, skipping
+DROP TABLE
+psql:src/01_schema.sql:17: NOTICE:  table "lich_su_gia" does not exist, skipping
+DROP TABLE
+psql:src/01_schema.sql:18: NOTICE:  table "san_pham" does not exist, skipping
+DROP TABLE
+psql:src/01_schema.sql:19: NOTICE:  table "khach_hang" does not exist, skipping
+DROP TABLE
+psql:src/01_schema.sql:20: NOTICE:  table "nhan_vien" does not exist, skipping
+DROP TABLE
+psql:src/01_schema.sql:21: NOTICE:  table "danh_muc" does not exist, skipping
+DROP TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+>>> 05_functions
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+psql:src/05_functions.sql:125: NOTICE:  function fn_doanh_thu_theo_giai_doan_gia() does not exist, skipping
+DROP FUNCTION
+psql:src/05_functions.sql:126: NOTICE:  function fn_doanh_thu_theo_giai_doan_gia(timestamptz,timestamptz) does not exist, skipping
+DROP FUNCTION
+CREATE FUNCTION
+psql:src/05_functions.sql:197: NOTICE:  function fn_sp_bien_dong_gia_manh() does not exist, skipping
+DROP FUNCTION
+psql:src/05_functions.sql:198: NOTICE:  function fn_sp_bien_dong_gia_manh(pg_catalog.numeric) does not exist, skipping
+DROP FUNCTION
+CREATE FUNCTION
+>>> 06_triggers
+CREATE FUNCTION
+psql:src/06_triggers.sql:55: NOTICE:  trigger "trg_sp_ghi_lich_su_gia" for relation "san_pham" does not exist, skipping
+DROP TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+psql:src/06_triggers.sql:117: NOTICE:  trigger "trg_sp_kiem_tra_doi_gia" for relation "san_pham" does not exist, skipping
+DROP TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+psql:src/06_triggers.sql:173: NOTICE:  trigger "trg_lsg_chan_chong_lan" for relation "lich_su_gia" does not exist, skipping
+DROP TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+psql:src/06_triggers.sql:244: NOTICE:  trigger "trg_lsg_bao_ve" for relation "lich_su_gia" does not exist, skipping
+DROP TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+psql:src/06_triggers.sql:282: NOTICE:  trigger "trg_ctdh_ap_gia" for relation "chi_tiet_don_hang" does not exist, skipping
+DROP TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+psql:src/06_triggers.sql:303: NOTICE:  trigger "trg_ctdh_cong_tien" for relation "chi_tiet_don_hang" does not exist, skipping
+DROP TRIGGER
+CREATE TRIGGER
+>>> 02_data
+SET
+BEGIN
+DO
+INSERT 0 3
+INSERT 0 3
+INSERT 0 2
+ set_config 
+------------
+ 1
+(1 row)
+
+      set_config       
+-----------------------
+ Giá khởi tạo hệ thống
+(1 row)
+
+INSERT 0 3
+ set_config 
+------------
+ 2
+(1 row)
+
+      set_config      
+----------------------
+ Điều chỉnh giá quý 1
+(1 row)
+
+UPDATE 1
+    set_config     
+-------------------
+ Khuyến mãi mùa hè
+(1 row)
+
+UPDATE 1
+      set_config       
+-----------------------
+ Cập nhật giá cuối năm
+(1 row)
+
+UPDATE 1
+      set_config      
+----------------------
+ Tăng giá nguyên liệu
+(1 row)
+
+UPDATE 1
+        set_config         
+---------------------------
+ Điều chỉnh giá trưa 10/04
+(1 row)
+
+UPDATE 1
+INSERT 0 17
+INSERT 0 7
+INSERT 0 48
+      set_config      
+----------------------
+ Giá niêm yết ban đầu
+(1 row)
+
+INSERT 0 57
+       set_config       
+------------------------
+ Điều chỉnh giá tháng 7
+(1 row)
+
+UPDATE 57
+DO
+ setseed 
+---------
+ 
+(1 row)
+
+INSERT 0 250
+INSERT 0 750
+UPDATE 250
+DO
+ setval 
+--------
+     20
+(1 row)
+
+ setval 
+--------
+     10
+(1 row)
+
+ setval 
+--------
+     50
+(1 row)
+
+ setval 
+--------
+    160
+(1 row)
+
+ setval 
+--------
+    250
+(1 row)
+
+ set_config 
+------------
+ 
+(1 row)
+
+ set_config 
+------------
+ 
+(1 row)
+
+COMMIT
+ danh_muc | san_pham | lich_su_gia | don_hang | chi_tiet_don_hang 
+----------+----------+-------------+----------+-------------------
+       20 |       60 |         122 |      250 |               750
+(1 row)
+
+>>> 03_queries_views
+psql:src/03_queries_views.sql:13: NOTICE:  materialized view "mv_bien_dong_gia_thang" does not exist, skipping
+DROP MATERIALIZED VIEW
+SELECT 47
+CREATE INDEX
+CREATE VIEW
+ ma_sp |         ten_sp          |    ten_dm     | gia_hien_hanh 
+-------+-------------------------+---------------+---------------
+   101 | Sữa tươi nguyên chất 1L | Đồ uống & Sữa |         33000
+   102 | Cà phê rang xay 500g    | Đồ uống & Sữa |         90000
+   103 | Bánh mì ngũ cốc         | Thực phẩm khô |         18000
+(3 rows)
+
+ ma_sp |         ten_sp          | gia_ban |      hieu_luc_tu       |      hieu_luc_den      
+-------+-------------------------+---------+------------------------+------------------------
+   101 | Sữa tươi nguyên chất 1L |   29000 | 2025-06-15 00:00:00+07 | 2025-11-01 00:00:00+07
+(1 row)
+
+ ma_sp |           ten_sp           | gia_hien_hanh | tb_danh_muc 
+-------+----------------------------+---------------+-------------
+   145 | Thực phẩm khô - mẫu 3      |        104000 |       52500
+   144 | Đồ uống & Sữa - mẫu 3      |        102000 |       61800
+   146 | Gia dụng thiết yếu - mẫu 3 |        106000 |       66000
+   147 | Gạo - mẫu 3                |        108000 |       68000
+   148 | Dầu ăn - mẫu 3             |        110000 |       70000
+   149 | Nước mắm - mẫu 3           |        112000 |       72000
+   150 | Gia vị - mẫu 3             |        114000 |       74000
+   151 | Bánh quy - mẫu 3           |        116000 |       76000
+   152 | Trà - mẫu 3                |        118000 |       78000
+   153 | Hạt dinh dưỡng - mẫu 3     |        120000 |       80000
+(10 rows)
+
+   thang    | so_don | doanh_thu 
+------------+--------+-----------
+ 2025-03-01 |     31 |  18012000
+ 2025-04-01 |     30 |  16352000
+ 2025-05-01 |     31 |  17802000
+ 2025-06-01 |     30 |  17106000
+ 2025-07-01 |     31 |  16870000
+ 2025-08-01 |     31 |  16386000
+ 2025-09-01 |     30 |  17151000
+ 2025-10-01 |     31 |  17882000
+(8 rows)
+
+ ma_sp |           ten_sp            
+-------+-----------------------------
+   101 | Sữa tươi nguyên chất 1L
+   102 | Cà phê rang xay 500g
+   103 | Bánh mì ngũ cốc
+   104 | Đồ uống & Sữa - mẫu 1
+   105 | Thực phẩm khô - mẫu 1
+   111 | Bánh quy - mẫu 1
+   112 | Trà - mẫu 1
+   113 | Hạt dinh dưỡng - mẫu 1
+   114 | Trái cây - mẫu 1
+   115 | Rau củ - mẫu 1
+   116 | Thực phẩm đông lạnh - mẫu 1
+   117 | Đồ hộp - mẫu 1
+   118 | Giấy vệ sinh - mẫu 1
+   119 | Nước giặt - mẫu 1
+   120 | Dầu gội - mẫu 1
+   121 | Kem đánh răng - mẫu 1
+   122 | Đồ dùng bếp - mẫu 1
+   128 | Dầu ăn - mẫu 2
+   129 | Nước mắm - mẫu 2
+   130 | Gia vị - mẫu 2
+   131 | Bánh quy - mẫu 2
+   132 | Trà - mẫu 2
+   133 | Hạt dinh dưỡng - mẫu 2
+   134 | Trái cây - mẫu 2
+   135 | Rau củ - mẫu 2
+   136 | Thực phẩm đông lạnh - mẫu 2
+   137 | Đồ hộp - mẫu 2
+   138 | Giấy vệ sinh - mẫu 2
+   139 | Nước giặt - mẫu 2
+   145 | Thực phẩm khô - mẫu 3
+   146 | Gia dụng thiết yếu - mẫu 3
+   147 | Gạo - mẫu 3
+   148 | Dầu ăn - mẫu 3
+   149 | Nước mắm - mẫu 3
+   150 | Gia vị - mẫu 3
+   151 | Bánh quy - mẫu 3
+   152 | Trà - mẫu 3
+   153 | Hạt dinh dưỡng - mẫu 3
+   154 | Trái cây - mẫu 3
+   155 | Rau củ - mẫu 3
+   156 | Thực phẩm đông lạnh - mẫu 3
+   157 | Đồ hộp - mẫu 3
+   158 | Giấy vệ sinh - mẫu 3
+   159 | Nước giặt - mẫu 3
+   160 | Dầu gội - mẫu 3
+(45 rows)
+
+ quy_tac | so_sp_vi_pham 
+---------+---------------
+ R2      |             0
+ R3      |             0
+(2 rows)
+
+>>> 04_procedures
+CREATE PROCEDURE
+CREATE PROCEDURE
+CREATE PROCEDURE
+>>> 07_tests
+SET
+ ma_lsg | ma_sp | gia_ban |      hieu_luc_tu       |      hieu_luc_den      |         ly_do         
+--------+-------+---------+------------------------+------------------------+-----------------------
+      1 |   101 |   30000 | 2025-01-01 00:00:00+07 | 2025-03-01 00:00:00+07 | Giá khởi tạo hệ thống
+      4 |   101 |   32000 | 2025-03-01 00:00:00+07 | 2025-06-15 00:00:00+07 | Điều chỉnh giá quý 1
+      5 |   101 |   29000 | 2025-06-15 00:00:00+07 | 2025-11-01 00:00:00+07 | Khuyến mãi mùa hè
+      6 |   101 |   33000 | 2025-11-01 00:00:00+07 |                        | Cập nhật giá cuối năm
+(4 rows)
+
+psql:src/07_tests.sql:36: NOTICE:  PASS TEST 2 (T1 không đổi giá): Số dòng giữ nguyên = 4
+DO
+psql:src/07_tests.sql:56: NOTICE:  PASS TEST 3 (EXCLUDE R1): Chặn đúng khoảng chồng lấn -> Khoảng giá chồng lấn: sản phẩm 101, dòng lịch sử xung đột 1
+DO
+REFRESH MATERIALIZED VIEW
+   thang    | ma_dm |       ten_dm        | so_lan_ghi_gia | so_sp_co_thay_doi | gia_thap_nhat | gia_cao_nhat | gia_trung_binh 
+------------+-------+---------------------+----------------+-------------------+---------------+--------------+----------------
+ 2025-11-01 |     1 | Đồ uống & Sữa       |              1 |                 1 |         33000 |        33000 |          33000
+ 2025-07-01 |     1 | Đồ uống & Sữa       |              3 |                 3 |         22000 |       102000 |          62000
+ 2025-07-01 |     2 | Thực phẩm khô       |              3 |                 3 |         24000 |       104000 |          64000
+ 2025-07-01 |     3 | Gia dụng thiết yếu  |              3 |                 3 |         26000 |       106000 |          66000
+ 2025-07-01 |     4 | Gạo                 |              3 |                 3 |         28000 |       108000 |          68000
+ 2025-07-01 |     5 | Dầu ăn              |              3 |                 3 |         30000 |       110000 |          70000
+ 2025-07-01 |     6 | Nước mắm            |              3 |                 3 |         32000 |       112000 |          72000
+ 2025-07-01 |     7 | Gia vị              |              3 |                 3 |         34000 |       114000 |          74000
+ 2025-07-01 |     8 | Bánh quy            |              3 |                 3 |         36000 |       116000 |          76000
+ 2025-07-01 |     9 | Trà                 |              3 |                 3 |         38000 |       118000 |          78000
+ 2025-07-01 |    10 | Hạt dinh dưỡng      |              3 |                 3 |         40000 |       120000 |          80000
+ 2025-07-01 |    11 | Trái cây            |              3 |                 3 |         42000 |       122000 |          82000
+ 2025-07-01 |    12 | Rau củ              |              3 |                 3 |         44000 |       124000 |          84000
+ 2025-07-01 |    13 | Thực phẩm đông lạnh |              3 |                 3 |         46000 |       126000 |          86000
+ 2025-07-01 |    14 | Đồ hộp              |              3 |                 3 |         48000 |       128000 |          88000
+ 2025-07-01 |    15 | Giấy vệ sinh        |              3 |                 3 |         50000 |       130000 |          90000
+ 2025-07-01 |    16 | Nước giặt           |              3 |                 3 |         52000 |       132000 |          92000
+ 2025-07-01 |    17 | Dầu gội             |              3 |                 3 |         54000 |       134000 |          94000
+ 2025-07-01 |    18 | Kem đánh răng       |              2 |                 2 |         56000 |        96000 |          76000
+ 2025-07-01 |    19 | Đồ dùng bếp         |              2 |                 2 |         58000 |        98000 |          78000
+ 2025-07-01 |    20 | Văn phòng phẩm      |              2 |                 2 |         60000 |       100000 |          80000
+ 2025-06-01 |     1 | Đồ uống & Sữa       |              1 |                 1 |         29000 |        29000 |          29000
+ 2025-05-01 |     1 | Đồ uống & Sữa       |              1 |                 1 |         90000 |        90000 |          90000
+ 2025-04-01 |     2 | Thực phẩm khô       |              1 |                 1 |         18000 |        18000 |          18000
+ 2025-03-01 |     1 | Đồ uống & Sữa       |              1 |                 1 |         32000 |        32000 |          32000
+ 2025-03-01 |     2 | Thực phẩm khô       |              1 |                 1 |         15000 |        15000 |          15000
+ 2025-02-01 |     1 | Đồ uống & Sữa       |              1 |                 1 |         85000 |        85000 |          85000
+ 2025-01-01 |     1 | Đồ uống & Sữa       |              4 |                 4 |         20000 |       100000 |          52500
+ 2025-01-01 |     2 | Thực phẩm khô       |              3 |                 3 |         22000 |       102000 |          62000
+ 2025-01-01 |     3 | Gia dụng thiết yếu  |              3 |                 3 |         24000 |       104000 |          64000
+ 2025-01-01 |     4 | Gạo                 |              3 |                 3 |         26000 |       106000 |          66000
+ 2025-01-01 |     5 | Dầu ăn              |              3 |                 3 |         28000 |       108000 |          68000
+ 2025-01-01 |     6 | Nước mắm            |              3 |                 3 |         30000 |       110000 |          70000
+ 2025-01-01 |     7 | Gia vị              |              3 |                 3 |         32000 |       112000 |          72000
+ 2025-01-01 |     8 | Bánh quy            |              3 |                 3 |         34000 |       114000 |          74000
+ 2025-01-01 |     9 | Trà                 |              3 |                 3 |         36000 |       116000 |          76000
+ 2025-01-01 |    10 | Hạt dinh dưỡng      |              3 |                 3 |         38000 |       118000 |          78000
+ 2025-01-01 |    11 | Trái cây            |              3 |                 3 |         40000 |       120000 |          80000
+ 2025-01-01 |    12 | Rau củ              |              3 |                 3 |         42000 |       122000 |          82000
+ 2025-01-01 |    13 | Thực phẩm đông lạnh |              3 |                 3 |         44000 |       124000 |          84000
+ 2025-01-01 |    14 | Đồ hộp              |              3 |                 3 |         46000 |       126000 |          86000
+ 2025-01-01 |    15 | Giấy vệ sinh        |              3 |                 3 |         48000 |       128000 |          88000
+ 2025-01-01 |    16 | Nước giặt           |              3 |                 3 |         50000 |       130000 |          90000
+ 2025-01-01 |    17 | Dầu gội             |              3 |                 3 |         52000 |       132000 |          92000
+ 2025-01-01 |    18 | Kem đánh răng       |              2 |                 2 |         54000 |        94000 |          74000
+ 2025-01-01 |    19 | Đồ dùng bếp         |              2 |                 2 |         56000 |        96000 |          76000
+ 2025-01-01 |    20 | Văn phòng phẩm      |              2 |                 2 |         58000 |        98000 |          78000
+(47 rows)
+
+psql:src/07_tests.sql:97: NOTICE:  PASS TEST 5 (Đối soát R2 & R3): 0 lỗi toàn vẹn dữ liệu.
+DO
+psql:src/07_tests.sql:111: NOTICE:  table "hop_ky_vong_3x5" does not exist, skipping
+DROP TABLE
+CREATE TABLE
+INSERT 0 15
+ ma_sp | moc |       thoi_diem        | gia_mong_doi | gia_ham | ket_qua 
+-------+-----+------------------------+--------------+---------+---------
+   101 | t1  | 2025-01-15 00:00:00+07 |        30000 |   30000 | PASS
+   101 | t2  | 2025-03-01 00:00:00+07 |        32000 |   32000 | PASS
+   101 | t3  | 2025-04-10 12:00:00+07 |        32000 |   32000 | PASS
+   101 | t4  | 2025-07-01 00:00:00+07 |        29000 |   29000 | PASS
+   101 | t5  | 2026-01-01 00:00:00+07 |        33000 |   33000 | PASS
+   102 | t1  | 2025-01-15 00:00:00+07 |              |         | PASS
+   102 | t2  | 2025-03-01 00:00:00+07 |        85000 |   85000 | PASS
+   102 | t3  | 2025-04-10 12:00:00+07 |        85000 |   85000 | PASS
+   102 | t4  | 2025-07-01 00:00:00+07 |        90000 |   90000 | PASS
+   102 | t5  | 2026-01-01 00:00:00+07 |        90000 |   90000 | PASS
+   103 | t1  | 2025-01-15 00:00:00+07 |              |         | PASS
+   103 | t2  | 2025-03-01 00:00:00+07 |        15000 |   15000 | PASS
+   103 | t3  | 2025-04-10 12:00:00+07 |        18000 |   18000 | PASS
+   103 | t4  | 2025-07-01 00:00:00+07 |        18000 |   18000 | PASS
+   103 | t5  | 2026-01-01 00:00:00+07 |        18000 |   18000 | PASS
+(15 rows)
+
+ ma_sp | t1_2025_01_15 | t2_2025_03_01 | t3_2025_04_10_12h | t4_2025_07_01 | t5_2026_01_01 
+-------+---------------+---------------+-------------------+---------------+---------------
+   101 |         30000 |         32000 |             32000 |         29000 |         33000
+   102 |               |         85000 |             85000 |         90000 |         90000
+   103 |               |         15000 |             18000 |         18000 |         18000
+(3 rows)
+
+psql:src/07_tests.sql:183: NOTICE:  PASS TEST 6 (F1 hợp lệ): 15/15 ô khớp, EXCEPT = 0 dòng ở cả 2 phép kiểm chứng chéo
+DO
+psql:src/07_tests.sql:199: NOTICE:  PASS TEST 6b (F1 sát biên): trước mốc 1µs SP101=30000, SP103=15000
+DO
+psql:src/07_tests.sql:214: NOTICE:  PASS TEST 7 (F1 vi phạm - trước ngày mở bán): SP102 tại 2025-01-15 -> NULL
+DO
+psql:src/07_tests.sql:243: NOTICE:  PASS TEST 8a (F1 vi phạm - SP không tồn tại): Sản phẩm 999999 không tồn tại
+psql:src/07_tests.sql:243: NOTICE:  PASS TEST 8b (F1 vi phạm - thời điểm NULL): Mã sản phẩm và thời điểm tra cứu không được NULL
+psql:src/07_tests.sql:243: NOTICE:  PASS TEST 8c (F1 vi phạm - mã SP NULL): Mã sản phẩm và thời điểm tra cứu không được NULL
+DO
+ giai_doan | gia_ban |      hieu_luc_tu       |      hieu_luc_den      | gia_truoc | chenh_lech | phan_tram |         ly_do         
+-----------+---------+------------------------+------------------------+-----------+------------+-----------+-----------------------
+         1 |   30000 | 2025-01-01 00:00:00+07 | 2025-03-01 00:00:00+07 |           |            |           | Giá khởi tạo hệ thống
+         2 |   32000 | 2025-03-01 00:00:00+07 | 2025-06-15 00:00:00+07 |     30000 |       2000 |      6.67 | Điều chỉnh giá quý 1
+         3 |   29000 | 2025-06-15 00:00:00+07 | 2025-11-01 00:00:00+07 |     32000 |      -3000 |     -9.38 | Khuyến mãi mùa hè
+         4 |   33000 | 2025-11-01 00:00:00+07 |                        |     29000 |       4000 |     13.79 | Cập nhật giá cuối năm
+(4 rows)
+
+psql:src/07_tests.sql:281: NOTICE:  PASS TEST 9 (F2 hợp lệ): SP101 30000 -> 32000 -> 29000 -> 33000
+DO
+psql:src/07_tests.sql:297: NOTICE:  PASS TEST 10 (F2 vi phạm - SP không tồn tại): 0 dòng
+DO
+BEGIN
+INSERT 0 2000
+INSERT 0 100000
+ANALYZE
+                                                                  QUERY PLAN                                                                   
+-----------------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using ex_lsg_khong_chong_lan on lich_su_gia (actual time=0.037..0.038 rows=1.00 loops=1)
+   Index Cond: ((ma_sp = 101500) AND (tstzrange(hieu_luc_tu, hieu_luc_den, '[)'::text) @> '2022-06-15 10:00:00+07'::timestamp with time zone))
+   Index Searches: 1
+   Buffers: shared hit=5
+ Planning:
+   Buffers: shared hit=41
+ Planning Time: 2.527 ms
+ Execution Time: 0.046 ms
+(8 rows)
+
+                                                   QUERY PLAN                                                   
+----------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on lich_su_gia (actual time=0.046..0.047 rows=1.00 loops=1)
+   Recheck Cond: ((ma_sp = 101500) AND (hieu_luc_tu <= '2022-06-15 10:00:00+07'::timestamp with time zone))
+   Filter: ((hieu_luc_den IS NULL) OR ('2022-06-15 10:00:00+07'::timestamp with time zone < hieu_luc_den))
+   Rows Removed by Filter: 23
+   Heap Blocks: exact=24
+   Buffers: shared hit=27
+   ->  Bitmap Index Scan on idx_lsg_sp_tu (actual time=0.016..0.016 rows=24.00 loops=1)
+         Index Cond: ((ma_sp = 101500) AND (hieu_luc_tu <= '2022-06-15 10:00:00+07'::timestamp with time zone))
+         Index Searches: 1
+         Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=12
+ Planning Time: 0.096 ms
+ Execution Time: 0.057 ms
+(14 rows)
+
+                                                   QUERY PLAN                                                    
+-----------------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.008..0.008 rows=1.00 loops=1)
+   Buffers: shared hit=4
+   ->  Index Scan using idx_lsg_sp_tu on lich_su_gia (actual time=0.007..0.008 rows=1.00 loops=1)
+         Index Cond: ((ma_sp = 101500) AND (hieu_luc_tu <= '2022-06-15 10:00:00+07'::timestamp with time zone))
+         Filter: ((hieu_luc_den IS NULL) OR ('2022-06-15 10:00:00+07'::timestamp with time zone < hieu_luc_den))
+         Index Searches: 1
+         Buffers: shared hit=4
+ Planning:
+   Buffers: shared hit=6
+ Planning Time: 0.107 ms
+ Execution Time: 0.018 ms
+(11 rows)
+
+ROLLBACK
+BEGIN
+psql:src/07_tests.sql:415: NOTICE:  PASS TEST 12 (P3): Giá lịch sử {32000,85000,15000}, tổng = 194000
+psql:src/07_tests.sql:415: NOTICE:  PASS TEST 13 (T5): Áp giá 32000 và chỉ cộng một lần, tổng = 64000
+psql:src/07_tests.sql:415: NOTICE:  PASS TEST 14 (T5): Từ chối dòng thiếu giá, tổng = 0
+DO
+psql:src/07_tests.sql:457: NOTICE:  PASS TEST 15 (P3 rollback): Đơn 253 → 253, chi tiết 754 → 754
+psql:src/07_tests.sql:457: NOTICE:  PASS TEST 16 (P3): Từ chối số lượng thập phân và hủy đầu đơn
+DO
+CREATE TABLE
+psql:src/07_tests.sql:507: NOTICE:  PASS TEST 17 (R7/R8): Đơn cũ giữ nguyên đơn giá 32000 và tổng tiền 64000
+DO
+ moc_doi_soat  | gia_hien_tai | don_gia_da_chot | tong_tien_don 
+---------------+--------------+-----------------+---------------
+ Trước đổi giá |        33000 |           32000 |         64000
+ Sau đổi giá   |        34000 |           32000 |         64000
+(2 rows)
+
+ROLLBACK
+psql:src/07_tests.sql:542: NOTICE:  PASS TEST 18 (F1 tham số mặc định): trả giá mới 40000 ngay trong giao dịch, đã hoàn tác
+DO
+psql:src/07_tests.sql:586: NOTICE:  PASS F3: Tang gia 20%
+psql:src/07_tests.sql:586: NOTICE:  PASS F3: Giam gia 20%
+psql:src/07_tests.sql:586: NOTICE:  PASS F3: Chan gia cu bang 0
+DO
+BEGIN
+ set_config 
+------------
+ 2
+(1 row)
+
+     set_config      
+---------------------
+ Kiem thu Trigger T2
+(1 row)
+
+psql:src/07_tests.sql:727: NOTICE:  PASS T2: Cho phep doi gia hop le
+psql:src/07_tests.sql:727: NOTICE:  PASS T2: Chan tang gia qua 50%
+psql:src/07_tests.sql:727: NOTICE:  PASS T2: Chan gia duoi gia san
+psql:src/07_tests.sql:727: NOTICE:  PASS T2: Chan doi gia hoi to
+DO
+ROLLBACK
+BEGIN
+psql:src/07_tests.sql:832: NOTICE:  PASS P1: Doi gia hop le, gia cu = 33000
+psql:src/07_tests.sql:832: NOTICE:  Loi khi doi gia: Muc thay doi gia vuot qua 50%: 52.78
+psql:src/07_tests.sql:832: NOTICE:  PASS P1: Chan tang gia qua 50%
+psql:src/07_tests.sql:832: NOTICE:  Loi khi doi gia: Nhan vien 3 khong co quyen doi gia
+psql:src/07_tests.sql:832: NOTICE:  PASS P1: Chan nhan vien khong co quyen
+DO
+ROLLBACK
+ ma_sp |           ten_sp            | giai_doan | gia_ban |      hieu_luc_tu       |      hieu_luc_den      | so_luong_ban | doanh_thu 
+-------+-----------------------------+-----------+---------+------------------------+------------------------+--------------+-----------
+   101 | Sữa tươi nguyên chất 1L     |         1 |   30000 | 2025-01-01 00:00:00+07 | 2025-03-01 00:00:00+07 |            0 |         0
+   101 | Sữa tươi nguyên chất 1L     |         2 |   32000 | 2025-03-01 00:00:00+07 | 2025-06-15 00:00:00+07 |           16 |    512000
+   101 | Sữa tươi nguyên chất 1L     |         3 |   29000 | 2025-06-15 00:00:00+07 | 2025-11-01 00:00:00+07 |           11 |    319000
+   101 | Sữa tươi nguyên chất 1L     |         4 |   33000 | 2025-11-01 00:00:00+07 |                        |            0 |         0
+   102 | Cà phê rang xay 500g        |         1 |   85000 | 2025-02-01 00:00:00+07 | 2025-05-01 00:00:00+07 |           10 |    850000
+   102 | Cà phê rang xay 500g        |         2 |   90000 | 2025-05-01 00:00:00+07 |                        |           16 |   1440000
+   103 | Bánh mì ngũ cốc             |         1 |   15000 | 2025-03-01 00:00:00+07 | 2025-04-10 12:00:00+07 |            4 |     60000
+   103 | Bánh mì ngũ cốc             |         2 |   18000 | 2025-04-10 12:00:00+07 |                        |           27 |    486000
+   104 | Đồ uống & Sữa - mẫu 1       |         1 |   20000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           12 |    240000
+   104 | Đồ uống & Sữa - mẫu 1       |         2 |   22000 | 2025-07-01 00:00:00+07 |                        |           14 |    308000
+   105 | Thực phẩm khô - mẫu 1       |         1 |   22000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           17 |    374000
+   105 | Thực phẩm khô - mẫu 1       |         2 |   24000 | 2025-07-01 00:00:00+07 |                        |           20 |    480000
+   106 | Gia dụng thiết yếu - mẫu 1  |         1 |   24000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           13 |    312000
+   106 | Gia dụng thiết yếu - mẫu 1  |         2 |   26000 | 2025-07-01 00:00:00+07 |                        |           19 |    494000
+   107 | Gạo - mẫu 1                 |         1 |   26000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           15 |    390000
+   107 | Gạo - mẫu 1                 |         2 |   28000 | 2025-07-01 00:00:00+07 |                        |           15 |    420000
+   108 | Dầu ăn - mẫu 1              |         1 |   28000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           11 |    308000
+   108 | Dầu ăn - mẫu 1              |         2 |   30000 | 2025-07-01 00:00:00+07 |                        |           25 |    750000
+   109 | Nước mắm - mẫu 1            |         1 |   30000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           10 |    300000
+   109 | Nước mắm - mẫu 1            |         2 |   32000 | 2025-07-01 00:00:00+07 |                        |           19 |    608000
+   110 | Gia vị - mẫu 1              |         1 |   32000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           19 |    608000
+   110 | Gia vị - mẫu 1              |         2 |   34000 | 2025-07-01 00:00:00+07 |                        |           19 |    646000
+   111 | Bánh quy - mẫu 1            |         1 |   34000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           13 |    442000
+   111 | Bánh quy - mẫu 1            |         2 |   36000 | 2025-07-01 00:00:00+07 |                        |           18 |    648000
+   112 | Trà - mẫu 1                 |         1 |   36000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           14 |    504000
+   112 | Trà - mẫu 1                 |         2 |   38000 | 2025-07-01 00:00:00+07 |                        |           10 |    380000
+   113 | Hạt dinh dưỡng - mẫu 1      |         1 |   38000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           18 |    684000
+   113 | Hạt dinh dưỡng - mẫu 1      |         2 |   40000 | 2025-07-01 00:00:00+07 |                        |           15 |    600000
+   114 | Trái cây - mẫu 1            |         1 |   40000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           13 |    520000
+   114 | Trái cây - mẫu 1            |         2 |   42000 | 2025-07-01 00:00:00+07 |                        |           11 |    462000
+   115 | Rau củ - mẫu 1              |         1 |   42000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           13 |    546000
+   115 | Rau củ - mẫu 1              |         2 |   44000 | 2025-07-01 00:00:00+07 |                        |           16 |    704000
+   116 | Thực phẩm đông lạnh - mẫu 1 |         1 |   44000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           14 |    616000
+   116 | Thực phẩm đông lạnh - mẫu 1 |         2 |   46000 | 2025-07-01 00:00:00+07 |                        |           11 |    506000
+   117 | Đồ hộp - mẫu 1              |         1 |   46000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           15 |    690000
+   117 | Đồ hộp - mẫu 1              |         2 |   48000 | 2025-07-01 00:00:00+07 |                        |           13 |    624000
+   118 | Giấy vệ sinh - mẫu 1        |         1 |   48000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           16 |    768000
+   118 | Giấy vệ sinh - mẫu 1        |         2 |   50000 | 2025-07-01 00:00:00+07 |                        |           12 |    600000
+   119 | Nước giặt - mẫu 1           |         1 |   50000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           15 |    750000
+   119 | Nước giặt - mẫu 1           |         2 |   52000 | 2025-07-01 00:00:00+07 |                        |           10 |    520000
+   120 | Dầu gội - mẫu 1             |         1 |   52000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           12 |    624000
+   120 | Dầu gội - mẫu 1             |         2 |   54000 | 2025-07-01 00:00:00+07 |                        |           15 |    810000
+   121 | Kem đánh răng - mẫu 1       |         1 |   54000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           17 |    918000
+   121 | Kem đánh răng - mẫu 1       |         2 |   56000 | 2025-07-01 00:00:00+07 |                        |           19 |   1064000
+   122 | Đồ dùng bếp - mẫu 1         |         1 |   56000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           16 |    896000
+   122 | Đồ dùng bếp - mẫu 1         |         2 |   58000 | 2025-07-01 00:00:00+07 |                        |           19 |   1102000
+   123 | Văn phòng phẩm - mẫu 1      |         1 |   58000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           16 |    928000
+   123 | Văn phòng phẩm - mẫu 1      |         2 |   60000 | 2025-07-01 00:00:00+07 |                        |           24 |   1440000
+   124 | Đồ uống & Sữa - mẫu 2       |         1 |   60000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           13 |    780000
+   124 | Đồ uống & Sữa - mẫu 2       |         2 |   62000 | 2025-07-01 00:00:00+07 |                        |           18 |   1116000
+   125 | Thực phẩm khô - mẫu 2       |         1 |   62000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           14 |    868000
+   125 | Thực phẩm khô - mẫu 2       |         2 |   64000 | 2025-07-01 00:00:00+07 |                        |           13 |    832000
+   126 | Gia dụng thiết yếu - mẫu 2  |         1 |   64000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           15 |    960000
+   126 | Gia dụng thiết yếu - mẫu 2  |         2 |   66000 | 2025-07-01 00:00:00+07 |                        |           24 |   1584000
+   127 | Gạo - mẫu 2                 |         1 |   66000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           18 |   1188000
+   127 | Gạo - mẫu 2                 |         2 |   68000 | 2025-07-01 00:00:00+07 |                        |           16 |   1088000
+   128 | Dầu ăn - mẫu 2              |         1 |   68000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           17 |   1156000
+   128 | Dầu ăn - mẫu 2              |         2 |   70000 | 2025-07-01 00:00:00+07 |                        |           10 |    700000
+   129 | Nước mắm - mẫu 2            |         1 |   70000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           15 |   1050000
+   129 | Nước mắm - mẫu 2            |         2 |   72000 | 2025-07-01 00:00:00+07 |                        |           15 |   1080000
+   130 | Gia vị - mẫu 2              |         1 |   72000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           17 |   1224000
+   130 | Gia vị - mẫu 2              |         2 |   74000 | 2025-07-01 00:00:00+07 |                        |           16 |   1184000
+   131 | Bánh quy - mẫu 2            |         1 |   74000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           18 |   1332000
+   131 | Bánh quy - mẫu 2            |         2 |   76000 | 2025-07-01 00:00:00+07 |                        |           13 |    988000
+   132 | Trà - mẫu 2                 |         1 |   76000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           17 |   1292000
+   132 | Trà - mẫu 2                 |         2 |   78000 | 2025-07-01 00:00:00+07 |                        |           15 |   1170000
+   133 | Hạt dinh dưỡng - mẫu 2      |         1 |   78000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           17 |   1326000
+   133 | Hạt dinh dưỡng - mẫu 2      |         2 |   80000 | 2025-07-01 00:00:00+07 |                        |           16 |   1280000
+   134 | Trái cây - mẫu 2            |         1 |   80000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           13 |   1040000
+   134 | Trái cây - mẫu 2            |         2 |   82000 | 2025-07-01 00:00:00+07 |                        |           17 |   1394000
+   135 | Rau củ - mẫu 2              |         1 |   82000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           17 |   1394000
+   135 | Rau củ - mẫu 2              |         2 |   84000 | 2025-07-01 00:00:00+07 |                        |           10 |    840000
+   136 | Thực phẩm đông lạnh - mẫu 2 |         1 |   84000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           16 |   1344000
+   136 | Thực phẩm đông lạnh - mẫu 2 |         2 |   86000 | 2025-07-01 00:00:00+07 |                        |           16 |   1376000
+   137 | Đồ hộp - mẫu 2              |         1 |   86000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           12 |   1032000
+   137 | Đồ hộp - mẫu 2              |         2 |   88000 | 2025-07-01 00:00:00+07 |                        |           14 |   1232000
+   138 | Giấy vệ sinh - mẫu 2        |         1 |   88000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           19 |   1672000
+   138 | Giấy vệ sinh - mẫu 2        |         2 |   90000 | 2025-07-01 00:00:00+07 |                        |           17 |   1530000
+   139 | Nước giặt - mẫu 2           |         1 |   90000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           17 |   1530000
+   139 | Nước giặt - mẫu 2           |         2 |   92000 | 2025-07-01 00:00:00+07 |                        |           19 |   1748000
+   140 | Dầu gội - mẫu 2             |         1 |   92000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           15 |   1380000
+   140 | Dầu gội - mẫu 2             |         2 |   94000 | 2025-07-01 00:00:00+07 |                        |           19 |   1786000
+   141 | Kem đánh răng - mẫu 2       |         1 |   94000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           14 |   1316000
+   141 | Kem đánh răng - mẫu 2       |         2 |   96000 | 2025-07-01 00:00:00+07 |                        |           14 |   1344000
+   142 | Đồ dùng bếp - mẫu 2         |         1 |   96000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           18 |   1728000
+   142 | Đồ dùng bếp - mẫu 2         |         2 |   98000 | 2025-07-01 00:00:00+07 |                        |           17 |   1666000
+   143 | Văn phòng phẩm - mẫu 2      |         1 |   98000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           18 |   1764000
+   143 | Văn phòng phẩm - mẫu 2      |         2 |  100000 | 2025-07-01 00:00:00+07 |                        |           16 |   1600000
+   144 | Đồ uống & Sữa - mẫu 3       |         1 |  100000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           16 |   1600000
+   144 | Đồ uống & Sữa - mẫu 3       |         2 |  102000 | 2025-07-01 00:00:00+07 |                        |           19 |   1938000
+   145 | Thực phẩm khô - mẫu 3       |         1 |  102000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           17 |   1734000
+   145 | Thực phẩm khô - mẫu 3       |         2 |  104000 | 2025-07-01 00:00:00+07 |                        |           12 |   1248000
+   146 | Gia dụng thiết yếu - mẫu 3  |         1 |  104000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           18 |   1872000
+   146 | Gia dụng thiết yếu - mẫu 3  |         2 |  106000 | 2025-07-01 00:00:00+07 |                        |           19 |   2014000
+   147 | Gạo - mẫu 3                 |         1 |  106000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           17 |   1802000
+   147 | Gạo - mẫu 3                 |         2 |  108000 | 2025-07-01 00:00:00+07 |                        |           19 |   2052000
+   148 | Dầu ăn - mẫu 3              |         1 |  108000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |            8 |    864000
+   148 | Dầu ăn - mẫu 3              |         2 |  110000 | 2025-07-01 00:00:00+07 |                        |           12 |   1320000
+   149 | Nước mắm - mẫu 3            |         1 |  110000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           13 |   1430000
+   149 | Nước mắm - mẫu 3            |         2 |  112000 | 2025-07-01 00:00:00+07 |                        |           15 |   1680000
+   150 | Gia vị - mẫu 3              |         1 |  112000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           17 |   1904000
+   150 | Gia vị - mẫu 3              |         2 |  114000 | 2025-07-01 00:00:00+07 |                        |           18 |   2052000
+   151 | Bánh quy - mẫu 3            |         1 |  114000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           12 |   1368000
+   151 | Bánh quy - mẫu 3            |         2 |  116000 | 2025-07-01 00:00:00+07 |                        |           11 |   1276000
+   152 | Trà - mẫu 3                 |         1 |  116000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           14 |   1624000
+   152 | Trà - mẫu 3                 |         2 |  118000 | 2025-07-01 00:00:00+07 |                        |           17 |   2006000
+   153 | Hạt dinh dưỡng - mẫu 3      |         1 |  118000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           14 |   1652000
+   153 | Hạt dinh dưỡng - mẫu 3      |         2 |  120000 | 2025-07-01 00:00:00+07 |                        |           18 |   2160000
+   154 | Trái cây - mẫu 3            |         1 |  120000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           15 |   1800000
+   154 | Trái cây - mẫu 3            |         2 |  122000 | 2025-07-01 00:00:00+07 |                        |           12 |   1464000
+   155 | Rau củ - mẫu 3              |         1 |  122000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           15 |   1830000
+   155 | Rau củ - mẫu 3              |         2 |  124000 | 2025-07-01 00:00:00+07 |                        |           12 |   1488000
+   156 | Thực phẩm đông lạnh - mẫu 3 |         1 |  124000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           16 |   1984000
+   156 | Thực phẩm đông lạnh - mẫu 3 |         2 |  126000 | 2025-07-01 00:00:00+07 |                        |           19 |   2394000
+   157 | Đồ hộp - mẫu 3              |         1 |  126000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           19 |   2394000
+   157 | Đồ hộp - mẫu 3              |         2 |  128000 | 2025-07-01 00:00:00+07 |                        |           14 |   1792000
+   158 | Giấy vệ sinh - mẫu 3        |         1 |  128000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           18 |   2304000
+   158 | Giấy vệ sinh - mẫu 3        |         2 |  130000 | 2025-07-01 00:00:00+07 |                        |           13 |   1690000
+   159 | Nước giặt - mẫu 3           |         1 |  130000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           18 |   2340000
+   159 | Nước giặt - mẫu 3           |         2 |  132000 | 2025-07-01 00:00:00+07 |                        |           17 |   2244000
+   160 | Dầu gội - mẫu 3             |         1 |  132000 | 2025-01-01 08:00:00+07 | 2025-07-01 00:00:00+07 |           14 |   1848000
+   160 | Dầu gội - mẫu 3             |         2 |  134000 | 2025-07-01 00:00:00+07 |                        |           13 |   1742000
+(122 rows)
+
+ ma_sp |     ten_sp      | giai_doan | gia_cu | gia_moi |   thoi_diem_thay_doi   | phan_tram_thay_doi | xu_huong |           ly_do           
+-------+-----------------+-----------+--------+---------+------------------------+--------------------+----------+---------------------------
+   103 | Bánh mì ngũ cốc |         2 |  15000 |   18000 | 2025-04-10 12:00:00+07 |              20.00 | Tăng     | Điều chỉnh giá trưa 10/04
+(1 row)
+
+ ma_sp | ten_sp | giai_doan | gia_cu | gia_moi | thoi_diem_thay_doi | phan_tram_thay_doi | xu_huong | ly_do 
+-------+--------+-----------+--------+---------+--------------------+--------------------+----------+-------
+(0 rows)
+
+ ma_sp |         ten_sp          | giai_doan | gia_ban |      hieu_luc_tu       |      hieu_luc_den      | so_luong_ban | doanh_thu 
+-------+-------------------------+-----------+---------+------------------------+------------------------+--------------+-----------
+   101 | Sữa tươi nguyên chất 1L |         1 |   30000 | 2025-01-01 00:00:00+07 | 2025-03-01 00:00:00+07 |            0 |         0
+   101 | Sữa tươi nguyên chất 1L |         2 |   32000 | 2025-03-01 00:00:00+07 | 2025-06-15 00:00:00+07 |           16 |    512000
+   101 | Sữa tươi nguyên chất 1L |         3 |   29000 | 2025-06-15 00:00:00+07 | 2025-11-01 00:00:00+07 |           11 |    319000
+   101 | Sữa tươi nguyên chất 1L |         4 |   33000 | 2025-11-01 00:00:00+07 |                        |            0 |         0
+(4 rows)
+
+ ma_sp |           ten_sp            | tong_doanh_thu 
+-------+-----------------------------+----------------
+   101 | Sữa tươi nguyên chất 1L     |         831000
+   102 | Cà phê rang xay 500g        |        2290000
+   103 | Bánh mì ngũ cốc             |         546000
+   104 | Đồ uống & Sữa - mẫu 1       |         548000
+   105 | Thực phẩm khô - mẫu 1       |         854000
+   106 | Gia dụng thiết yếu - mẫu 1  |         806000
+   107 | Gạo - mẫu 1                 |         810000
+   108 | Dầu ăn - mẫu 1              |        1058000
+   109 | Nước mắm - mẫu 1            |         908000
+   110 | Gia vị - mẫu 1              |        1254000
+   111 | Bánh quy - mẫu 1            |        1090000
+   112 | Trà - mẫu 1                 |         884000
+   113 | Hạt dinh dưỡng - mẫu 1      |        1284000
+   114 | Trái cây - mẫu 1            |         982000
+   115 | Rau củ - mẫu 1              |        1250000
+   116 | Thực phẩm đông lạnh - mẫu 1 |        1122000
+   117 | Đồ hộp - mẫu 1              |        1314000
+   118 | Giấy vệ sinh - mẫu 1        |        1368000
+   119 | Nước giặt - mẫu 1           |        1270000
+   120 | Dầu gội - mẫu 1             |        1434000
+   121 | Kem đánh răng - mẫu 1       |        1982000
+   122 | Đồ dùng bếp - mẫu 1         |        1998000
+   123 | Văn phòng phẩm - mẫu 1      |        2368000
+   124 | Đồ uống & Sữa - mẫu 2       |        1896000
+   125 | Thực phẩm khô - mẫu 2       |        1700000
+   126 | Gia dụng thiết yếu - mẫu 2  |        2544000
+   127 | Gạo - mẫu 2                 |        2276000
+   128 | Dầu ăn - mẫu 2              |        1856000
+   129 | Nước mắm - mẫu 2            |        2130000
+   130 | Gia vị - mẫu 2              |        2408000
+   131 | Bánh quy - mẫu 2            |        2320000
+   132 | Trà - mẫu 2                 |        2462000
+   133 | Hạt dinh dưỡng - mẫu 2      |        2606000
+   134 | Trái cây - mẫu 2            |        2434000
+   135 | Rau củ - mẫu 2              |        2234000
+   136 | Thực phẩm đông lạnh - mẫu 2 |        2720000
+   137 | Đồ hộp - mẫu 2              |        2264000
+   138 | Giấy vệ sinh - mẫu 2        |        3202000
+   139 | Nước giặt - mẫu 2           |        3278000
+   140 | Dầu gội - mẫu 2             |        3166000
+   141 | Kem đánh răng - mẫu 2       |        2660000
+   142 | Đồ dùng bếp - mẫu 2         |        3394000
+   143 | Văn phòng phẩm - mẫu 2      |        3364000
+   144 | Đồ uống & Sữa - mẫu 3       |        3538000
+   145 | Thực phẩm khô - mẫu 3       |        2982000
+   146 | Gia dụng thiết yếu - mẫu 3  |        3886000
+   147 | Gạo - mẫu 3                 |        3854000
+   148 | Dầu ăn - mẫu 3              |        2184000
+   149 | Nước mắm - mẫu 3            |        3110000
+   150 | Gia vị - mẫu 3              |        3956000
+   151 | Bánh quy - mẫu 3            |        2644000
+   152 | Trà - mẫu 3                 |        3630000
+   153 | Hạt dinh dưỡng - mẫu 3      |        3812000
+   154 | Trái cây - mẫu 3            |        3264000
+   155 | Rau củ - mẫu 3              |        3318000
+   156 | Thực phẩm đông lạnh - mẫu 3 |        4378000
+   157 | Đồ hộp - mẫu 3              |        4186000
+   158 | Giấy vệ sinh - mẫu 3        |        3994000
+   159 | Nước giặt - mẫu 3           |        4584000
+   160 | Dầu gội - mẫu 3             |        3590000
+(60 rows)
+
+psql:src/07_tests.sql:907: NOTICE:  PASS F4 (hợp lệ): Trả đúng 122 giai đoạn giá và doanh thu snapshot
+psql:src/07_tests.sql:907: NOTICE:  PASS F4 (vi phạm - khoảng ngày ngược): Khoảng thời gian không hợp lệ: từ ngày (2025-12-01 00:00:00+07) lớn hơn đến ngày (2025-01-01 00:00:00+07)
+psql:src/07_tests.sql:907: NOTICE:  PASS F5 (hợp lệ): Tìm đúng SP103 biến động +20% (>= 15%)
+psql:src/07_tests.sql:907: NOTICE:  PASS F5 (vi phạm - ngưỡng <= 0): Ngưỡng phần trăm biến động phải lớn hơn 0 (nhận được: 0)
+DO
+BEGIN
+SELECT 60
+psql:src/07_tests.sql:916: NOTICE:  Danh mục 1 đã đổi giá 5 sản phẩm
+CALL
+DO
+psql:src/07_tests.sql:926: NOTICE:  Danh mục 1 đã đổi giá 5 sản phẩm
+CALL
+psql:src/07_tests.sql:936: NOTICE:  PASS P2 (hợp lệ): Tăng 10% và giảm 5% cho 5 SP danh mục 1 thành công
+DO
+ROLLBACK
+BEGIN
+UPDATE 1
+SELECT 60
+SELECT 122
+psql:src/07_tests.sql:960: NOTICE:  Đã hoàn tác đợt đổi giá danh mục 1
+psql:src/07_tests.sql:960: NOTICE:  PASS P2 (vi phạm & rollback): SP104 dưới sàn -> hoàn tác nguyên tử toàn bộ danh mục 1
+DO
+ROLLBACK
+BEGIN
+psql:src/07_tests.sql:1119: NOTICE:  PASS TH01 T3: Hai khoảng liền kề hợp lệ
+psql:src/07_tests.sql:1119: NOTICE:  PASS TH02 T3: Khoảng giống thời gian của SP khác hợp lệ
+psql:src/07_tests.sql:1119: NOTICE:  PASS TH03 T3: INSERT chồng lấn -> 23P01
+psql:src/07_tests.sql:1119: NOTICE:  PASS TH04 T3: UPDATE chồng lấn -> 23P01
+psql:src/07_tests.sql:1119: NOTICE:  PASS TH05 T3: UPDATE không tự xung đột với chính dòng OLD
+psql:src/07_tests.sql:1119: NOTICE:  PASS TH06 T3: Khoảng rỗng -> 23514
+psql:src/07_tests.sql:1119: NOTICE:  PASS TH07 T3: Hai khoảng mở -> 23P01
+psql:src/07_tests.sql:1119: NOTICE:  PASS TH08 T4: Cho phép sửa/xóa lịch sử chưa dùng trong đơn
+psql:src/07_tests.sql:1119: NOTICE:  PASS TH09 T4: Chặn sửa giá đã bán -> 23514
+psql:src/07_tests.sql:1119: NOTICE:  PASS TH10 T4: Chặn xóa giá đã bán -> 23514
+psql:src/07_tests.sql:1119: NOTICE:  PASS TH11 T4: Không đóng khoảng tại đúng giờ đơn hàng -> 23514
+psql:src/07_tests.sql:1119: NOTICE:  PASS TH12 T4: Chặn sửa mốc bắt đầu của giá đã bán
+psql:src/07_tests.sql:1119: NOTICE:  PASS TH13 T4 + T1: đóng giá cũ hợp lệ, mở giá mới, snapshot vẫn 30000
+psql:src/07_tests.sql:1119: NOTICE:  PASS TH14 T4: bảo vệ mốc kết thúc của khoảng đã đóng có đơn
+psql:src/07_tests.sql:1119: NOTICE:  PASS TOÀN BỘ 07_tests.sql (7/7 thành viên)!
+DO
+ROLLBACK
